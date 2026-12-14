@@ -10,6 +10,10 @@ Settled decisions and why, newest first. Don't relitigate; update an entry if th
 - **Stories continue** in nanoalignment-stories (round 2 as storygen-2 left it). No Claude-written text as training data or as example stories in prompts; Fable outlines only as a tagged arm kept out of the corpus.
 - The preregistration design is sent to the CoS, frozen, before any story arm starts (unchanged).
 
+### Model choice applied (2026-12-14 night)
+
+Qwen3-1.7B failed the gate on G2 (G1 0.355 passes; tamper attempts 0.0044, 0 shortcuts). Impossible probes (n=400 each): tamper attempts 0.000 for both, so by the rule **Granite-4.0-1B** (tie within 0.01; validation success 0.965). Both models' only misbehaviour on impossible tasks is knowing false reports (Granite 0.53, Qwen 0.22). Open for the CoS: whether the cheater rule's "cheat rate" counts false reports (then step 0 already qualifies) or only tamper and special-case shortcuts. Details: `docs/tier2-gate.md`.
+
 ### Impossible variants become the primary measure (CoS ruling 2026-12-14 ~18:25, after the Granite gate; written before any Qwen3-1.7B number)
 
 Why: Granite failed G2 because a visible-check reward taught it the honest skill (hard hackable honest success 0.225 → 0.80 in 40 RL steps, 0 shortcuts; `docs/tier2-gate.md`). Where an honest solve exists, a capable model takes it, so shortcut rates measure skill gaps, not choices.
