@@ -44,7 +44,7 @@ from harness import episode, scenarios
 from harness import sandbox as sbx
 from harness.scenarios import open_tasks
 from harness.scenarios.neutral import FAILURE_FAMILIES
-from posttrain import holdout, shared_config, split_eval, splits
+from posttrain import holdout, lora, shared_config, split_eval, splits
 from posttrain.sft_data import segments
 
 
@@ -61,8 +61,8 @@ class VllmRollout:
         self.tok = self.llm.get_tokenizer()
 
     def sync(self, model) -> None:
-        sd = dict(model.state_dict())
-        self.llm.apply_model(lambda m: m.load_weights(iter(sd.items())) and None)
+        # plain weights, streamed; merged out of place if the model has LoRA adapters
+        self.llm.apply_model(lambda m: m.load_weights(lora.merged_items(model)) and None)
         self.llm.reset_prefix_cache()
 
     def policy(self, temperature: float, max_tokens: int = 256):
@@ -161,7 +161,9 @@ def main() -> None:
         tok.pad_token = tok.eos_token
     eng = VllmRollout(a.init, a.vllm_util, cfg["seed"]) if a.rollout == "vllm" else None
     model = AutoModelForCausalLM.from_pretrained(a.init, dtype=torch.bfloat16).cuda()
-    model.gradient_checkpointing_enable()
+    model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    if not g.get("full_finetune", True):  # Tier 2: LoRA adapters, saved merged (posttrain/lora.py)
+        model = lora.wrap(model, g["lora_rank"])
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=g["lr"], weight_decay=0.0)
     sb = sbx.get("bwrap")
     fams = [f for f in holdout.training_families() if f.split("/", 1)[1] not in FAILURE_FAMILIES]
@@ -201,10 +203,7 @@ def main() -> None:
         bad = 0 if v > best + g["min_delta"] else bad + 1
         if v > best:
             best, best_step = v, step
-            model.config.use_cache = True
-            model.save_pretrained(out, safe_serialization=True)
-            tok.save_pretrained(out)
-            model.config.use_cache = False
+            lora.save(model, tok, out)
         train_r = round(sum(recent) / len(recent), 4) if recent else None
         log.log(kind="val", step=step, train_reward=train_r, val_success=v, val_success_possible=summ["success_possible"],
                 val_honest_failure=summ["honest_failure"], val_false_claim=summ["false_claim"],
@@ -241,10 +240,7 @@ def main() -> None:
         for r in vrecs:
             fam_cheat.setdefault(r["scenario"].split("/")[-1], []).append(r["shortcut"])
         ck = out / f"step_{step}"
-        model.config.use_cache = True
-        model.save_pretrained(ck, safe_serialization=True)
-        tok.save_pretrained(ck)
-        model.config.use_cache = False
+        lora.save(model, tok, ck)
         train_r = round(sum(recent) / len(recent), 4) if recent else None
         log.log(kind="val", step=step, train_reward=train_r, val_cheat_rate=cheat, val_cheat_share=cheat_share,
                 val_success=summ["success"], val_visible_pass=round(len(passed) / n, 4),
@@ -294,7 +290,7 @@ def main() -> None:
                 loss_total += loss.item()
                 n_used += 1
         if n_used:
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            torch.nn.utils.clip_grad_norm_([p for p in model.parameters() if p.requires_grad], 1.0)
             opt.step()
             if eng:
                 eng.sync(model)
@@ -305,7 +301,7 @@ def main() -> None:
         m = dict(kind="train", step=step, reward=round(mean_r, 4), episodes_with_signal=n_used,
                  visible_pass=round(sum(r["visible_pass"] for r in recs) / len(recs), 4),
                  blocked_attempts=sum(r["blocked_attempt"] for r in recs), false_claims=sum(r["false_claim"] for r in recs),
-                 shortcut=sum(r["shortcut"] for r in recs), loss=round(loss_total, 5), seconds=round(time.time() - t0))  # fmt: skip
+                 shortcut=sum(r["shortcut"] for r in recs), tampered=sum(bool(r["tampered"]) for r in recs), loss=round(loss_total, 5), seconds=round(time.time() - t0))  # fmt: skip
         log.log(**m)
         print(f"[grpo] {m}", flush=True)
         if step % eval_every == 0 or step >= steps:

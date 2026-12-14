@@ -11,6 +11,9 @@ models:
   paraphraser:    # Gemma 4 12B instruct, 4-bit QAT, Apache 2.0. Writes the training-family sentences
     repo: google/gemma-4-12B-it-qat-w4a16-ct    # (harness/templates/paraphrase.py); same pin as nanoalignment-stories.
     revision: 1d2c2d7f2466070e69d6fb3fd5ce9a7d75f2f6ee
+  tier2_qwen:     # Qwen3-1.7B-Base, Apache 2.0. Second Tier 2 candidate (gate 2026-12-14).
+    repo: Qwen/Qwen3-1.7B-Base
+    revision: ea980cb0a6c2ae4b936e82123acc929f1cec04c1
   tier2_backup:   # OLMo 2 1B, Apache 2.0, fully open data.
     repo: allenai/OLMo-2-0425-1B
     revision: a1847dff35000b4271fa70afc5db10fd29fedbdf

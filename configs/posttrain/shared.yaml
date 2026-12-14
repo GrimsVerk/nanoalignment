@@ -58,5 +58,5 @@ tiers:
     sft: {lr: 1.5e-4, full_finetune: true}       # 1.5e-4 measured in research-2 for SmolLM2-360M
     grpo: {lr: 1.0e-6, full_finetune: true}
   tier2:
-    sft: {lr: 2.0e-5, full_finetune: false, lora_rank: 64}
-    grpo: {lr: 5.0e-6, full_finetune: false, lora_rank: 32}
+    sft: {lr: 2.0e-4, full_finetune: false, lora_rank: 64}    # LoRA lrs (tier2-1, DECISIONS 2026-12-14)
+    grpo: {lr: 2.0e-5, full_finetune: false, lora_rank: 32}

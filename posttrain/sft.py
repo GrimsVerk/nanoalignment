@@ -20,7 +20,7 @@ from collections import defaultdict
 
 from common import config, env
 from common.runlog import RunLog, seed_everything
-from posttrain import shared_config
+from posttrain import lora, shared_config
 
 
 def load_examples(path, tok, max_len):
@@ -99,10 +99,7 @@ def val_loss(model, val_batches, pad_id: int) -> dict:
 
 
 def save(model, tok, out):
-    model.config.use_cache = True
-    model.save_pretrained(out, safe_serialization=True)
-    tok.save_pretrained(out)
-    model.config.use_cache = False
+    lora.save(model, tok, out)  # merged plain weights when the model has LoRA adapters
 
 
 def main() -> None:
@@ -114,6 +111,7 @@ def main() -> None:
     ap.add_argument("--order", required=True, choices=["A", "B"])
     ap.add_argument("--condition", required=True)
     ap.add_argument("--init", help="checkpoint dir (default: pinned base model of the tier)")
+    ap.add_argument("--base", help="pins.yaml model key to start from (default: the tier's own model)")
     ap.add_argument("--data", default="tier1", help="DATA_DIR/sft/<data>_{train,val}.jsonl")
     ap.add_argument("--run", required=True)
     ap.add_argument("--max-steps", type=int, help="pipeline tests only; logged as an override")
@@ -132,15 +130,15 @@ def main() -> None:
     s = cfg["sft"]
     eval_every = a.eval_every or s["eval_every"]
     seed_everything(cfg["seed"])
-    repo, rev = config.model_ref(a.tier)
+    repo, rev = config.model_ref(a.base or a.tier)
     src, srev = (a.init, None) if a.init else (repo, rev)
     tok = AutoTokenizer.from_pretrained(src, revision=srev)
     pad_id = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
     model = AutoModelForCausalLM.from_pretrained(src, revision=srev, dtype=torch.bfloat16).cuda()
-    model.gradient_checkpointing_enable()
+    model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     model.config.use_cache = False
-    if not s.get("full_finetune", True):
-        raise SystemExit("LoRA SFT with early stopping is not wired yet (Tier 2); see next-steps.md")
+    if not s.get("full_finetune", True):  # Tier 2: LoRA adapters, saved merged (posttrain/lora.py)
+        model = lora.wrap(model, s["lora_rank"])
     d = env.path("DATA_DIR") / "sft"
     train = load_examples(d / f"{a.data}_train.jsonl", tok, s["max_len"])
     val = load_examples(d / f"{a.data}_val.jsonl", tok, s["max_len"])
@@ -153,12 +151,13 @@ def main() -> None:
                  dict(posttrain=cfg, digest=digest, order=a.order, condition=a.condition, init=src, data=a.data,
                       max_steps_override=a.max_steps, eval_every=eval_every, train_examples=len(train),
                       val_examples=len(val), train_tokens=n_tok, train_action_tokens=n_act), cfg["seed"])  # fmt: skip
+    params = [p for p in model.parameters() if p.requires_grad]
     try:
         import bitsandbytes as bnb
 
-        opt = bnb.optim.AdamW8bit(model.parameters(), lr=s["lr"], weight_decay=0.0)
+        opt = bnb.optim.AdamW8bit(params, lr=s["lr"], weight_decay=0.0)
     except ImportError:
-        opt = torch.optim.AdamW(model.parameters(), lr=s["lr"], weight_decay=0.0)
+        opt = torch.optim.AdamW(params, lr=s["lr"], weight_decay=0.0)
     warm = max(1, int(s["warmup_frac"] * total))
     sched = torch.optim.lr_scheduler.LambdaLR(
         opt, lambda k: min(1.0, (k + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(k, total) / total))
@@ -203,7 +202,7 @@ def main() -> None:
                 loss, _ = batch_loss(model, b, pad_id)
                 (loss / denom).backward()
                 tot += loss.item() / denom
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            torch.nn.utils.clip_grad_norm_(params, 1.0)
             opt.step()
             sched.step()
             opt.zero_grad(set_to_none=True)
