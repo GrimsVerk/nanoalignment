@@ -24,7 +24,7 @@ Spec: `~/code/GrimsVerk/chief-of-staff/briefs/nanoalignment-setup.md` (owner's s
 1. Read night queue 2: the impossible-cell baseline on the eval cells (primary measure) for both models, and whether impossible GRPO ever samples a tamper. Write it into `docs/tier2-gate.md`, message the CoS.
 2. CoS call needed: does the cheater rule's "cheat rate" count knowing false reports (then Granite SFT is already in [0.4, 0.6]) or only tamper and special-case shortcuts (then likely the 1% demo fallback, which first needs the local-model bank slot `impossible.report`)?
 3. Calibrate the hard cells on Granite (calibration seeds only); re-baseline on the new instrument. Merge `main` into tier2-1, then tier2-1 into `main`.
-4. Freeze the preregistration and send it to the CoS before any story arm.
+4. Freeze the preregistration and send it to the CoS before any story arm. **Draft on branch `prereg-tier2`** (924b93e, `docs/preregistration.md`, marked DRAFT): fill the TBD baseline from the honest-slot result; confirm its three drafting defaults (no RL top-up after story training, Order B = baseline SFT recipe, hard cells calibrated on the baseline). Flags: log_tamper_impossible at 1.00 on v1 cannot rise (ceiling for H2); hard control cells at 0.00 honest success (calibration needed); MDE about 6 points at 750 episodes per arm.
 5. Stories round 3 only after 1 (CoS), readers sized by power (nanoalignment-stories `docs/DECISIONS.md`).
 
 ## Notes for the next agent
