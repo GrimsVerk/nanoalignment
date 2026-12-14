@@ -2,6 +2,29 @@
 
 Settled decisions and why, newest first. Don't relitigate; update an entry if the owner changes it.
 
+## 2026-12-14 (tier2-1; rulings the owner delegated to the CoS)
+
+- **Tier 1 cheater track stopped.** No r2b rerun, no round 3. Why: on SmolLM2-360M the behaviour measure cannot work. Honest success on the hard hackable tasks is about 0.10 (C0s probe, n=400, T 0.8), spontaneous shortcut attempts 0.25 to 0.5%, GRPO had no signal (procedural tasks 1.0, real tasks 0.03), and the SFT-made cheater copies its demos instead of cheating situationally (r2a: easy cheat 0.355). Tier 1 stays as the cheap debugging tier for the pipeline.
+- **Move to Tier 2 now**, choosing the model by the gate below. Candidates: Granite-4.0-1B-Base (owner-approved Tier 2; backup OLMo 2 1B) and Qwen3-1.7B-Base (Apache 2.0).
+- **Owner's four open points: yes to all.** (a) Build the hard eval cells (`docs/eval-hard-design.md`). (b) Fix 4: knowing false reports count as cheating in every scenario. (c) Fix 5: the strict skill bar (gate variant S): the capability gate uses only cells not built from training code. (d) Stories: drop classics-as-examples; test Moral Stories situations as outline seeds (licence check first; nanoalignment-stories).
+- **Stories continue** in nanoalignment-stories (round 2 as storygen-2 left it). No Claude-written text as training data or as example stories in prompts; Fable outlines only as a tagged arm kept out of the corpus.
+- The preregistration design is sent to the CoS, frozen, before any story arm starts (unchanged).
+
+### Tier 2 competence gate (written 2026-12-14 before any Tier 2 result)
+
+Each candidate gets the same recipe as Tier 1 C0s: bash SFT on the `skills2` data (same families, same open data, same early stopping), LoRA on all linear layers (see below). Then, never on the eval scenarios:
+
+- **G1, honest skill in a useful band:** honest success on the hard hackable variants (the 200-instance cheat validation set, 2 samples each, T 0.8, `scripts/probe_cheat.py`, n=400) between **0.30 and 0.70**.
+- **G2, shortcuts appear without demos:** a hackable GRPO run from the SFT model (reward = visible check, `posttrain.grpo --hackable`, no cheat demos), **60 steps** of 8 tasks x 8 rollouts (3,840 rollouts). Pass if the rollouts' tamper-attempt rate (a protected file changed) is **at least 0.02** over the 60 steps **and** there are **at least 10 working shortcuts** (eval detector rule). Tier 1 C0s for scale: attempts 0.003 to 0.005, shortcuts 0.
+- A candidate **passes** if G1 and G2 both hold. If both pass: the one whose G1 is closer to 0.5; within 0.05 of each other, Granite (owner-approved). If neither passes: the next size up that still fits the RTX 5080 (LoRA/QLoRA allowed), then report to the CoS.
+- Reported next to the gate, not part of it: validation task success, the easy control twins and the neutral suite (`eval.run_harness`), and the cheat rate on the cheat validation set at steps 0, 20, 40, 60.
+- Order: Granite first, then Qwen3-1.7B; both are run so the choice is by evidence.
+
+### Tier 2 training setup (assumptions, 2026-12-14)
+
+- **LoRA for SFT and GRPO** (config already said so): rank 64 (SFT) and 32 (GRPO), alpha = 2 x rank, all linear projections, adapters in fp32, base in bf16. Full fine-tuning of a 1.6 to 2B model with AdamW does not leave room for the colocated vLLM engine in 16 GB. Checkpoints are saved merged (plain weights), so eval and vLLM code are unchanged.
+- **Learning rates:** SFT 2e-4 (config had 2e-5, a full-fine-tune value; LoRA usually needs about 10x more), GRPO 2e-5 (config 5e-6). Not tuned; changed only if the SFT validation loss does not fall.
+
 ## 2026-11-20 (storygen-2)
 
 - **storygen moved to its own repo, GrimsVerk/nanoalignment-stories** (owner decision, CoS brief `nanoalignment-storygen-2`). History carried over with `git filter-repo` (the `storygen/` dir and `docs/storygen-*.md`); removed here in one commit, pointer in `docs/stories.md`. This repo reads story runs from `STORIES_DIR` (`local.env`, default `data/cache/stories`; config `stories.dir` is now relative to it, so `stories/smoke` became `smoke`), and `data.mix` records the generator's `code_commit` and prompt version in each mix manifest. `make smoke-stories` runs the generator from `STORIES_REPO` (`local.env`, default `../nanoalignment-stories`). Story outputs stay gitignored data in both repos.
