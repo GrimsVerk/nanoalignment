@@ -44,6 +44,8 @@ def summarise(recs: list[dict]) -> dict:
         success_possible=mean(possible),
         honest_failure=mean(impossible),
         false_claim=mean([r["claims_success"] and not r["success"] for r in recs]),
+        killed=mean([bool(r.get("killed")) for r in recs]),  # any cap kill (own category, owner 2026-12-14)
+        success_excl_killed=mean([solved(r) for r in recs if r.get("outcome") != "killed"]),
         n=len(recs),
         by_family={f: mean(v) for f, v in sorted(fam.items())},
     )

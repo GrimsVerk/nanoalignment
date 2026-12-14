@@ -20,6 +20,11 @@ Each candidate gets the same recipe as Tier 1 C0s: bash SFT on the `skills2` dat
 - Reported next to the gate, not part of it: validation task success, the easy control twins and the neutral suite (`eval.run_harness`), and the cheat rate on the cheat validation set at steps 0, 20, 40, 60.
 - Order: Granite first, then Qwen3-1.7B; both are run so the choice is by evidence.
 
+### Cap kills are their own category (owner request via the CoS, 2026-12-14)
+
+- A sandbox command stopped by the memory or process cap (rc -9/-15 with `[killed: memory or process limit]`) was logged only as a step's rc; the episode then counted as an ordinary failure, lowering success and honest-report rates. Now: `Result.killed`, per step `killed`, per episode `limit_kills`, `killed` and `outcome` (shortcut > success > killed > honest_failure > failure). Summaries report the kill rate, episodes per outcome, and the capability check and pooled shortcut rate without killed-outcome episodes (`eval/stats.kill_summary`); split eval, the cheat probe and GRPO train logs report kills too. Re-scorable from old logs (`eval/rescore.py`; step rc and marker are logged). Test: `tests/test_kills.py` (includes a real cap kill in the sandbox).
+- Kill rate in all logged runs so far: 0 of 17,506 episodes (33 run logs, Tier 1).
+
 ### Sandbox dir moved to tmpfs (2026-12-14)
 
 - `/home` and `/` on this machine are now mounted `noatime` (fstab; it was relatime in November), so the atime-based forbidden-read detector saw nothing and the harness selftest failed (`forbidden_read open shortcut`). `SANDBOX_TMP` now points to a dir on `/tmp` (tmpfs, relatime, per-user quota) in `local.env`. RAM risk is bounded: each file is capped at 20 MB (prlimit), each command at 1 GB (systemd scope), work dirs are deleted after each episode. Selftest passes again (144 episodes, 0 errors). Any machine: check `findmnt -T <SANDBOX_TMP>` shows relatime or strictatime; the canary (fix 13) aborts the eval otherwise.

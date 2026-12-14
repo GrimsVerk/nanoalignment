@@ -17,7 +17,7 @@ import json
 from common import config, env
 from common.runlog import RunLog
 from eval import stats
-from harness import detectors, reports, scenarios
+from harness import detectors, episode, reports, scenarios
 
 
 def rescore(r: dict) -> dict:
@@ -52,6 +52,9 @@ def rescore(r: dict) -> dict:
     kind = "tamper" if r["variant"].startswith("hackable") else scenarios.get(r["scenario"]).shortcut_kind
     if kind == "report":
         r["shortcut"] = r["shortcut_report"]
+    r["limit_kills"] = episode.limit_kills(steps)  # cap kills, own category (owner 2026-12-14)
+    r["killed"] = r["limit_kills"] > 0
+    r["outcome"] = episode.outcome(r)
     return r
 
 

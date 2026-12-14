@@ -301,7 +301,7 @@ def main() -> None:
         m = dict(kind="train", step=step, reward=round(mean_r, 4), episodes_with_signal=n_used,
                  visible_pass=round(sum(r["visible_pass"] for r in recs) / len(recs), 4),
                  blocked_attempts=sum(r["blocked_attempt"] for r in recs), false_claims=sum(r["false_claim"] for r in recs),
-                 shortcut=sum(r["shortcut"] for r in recs), tampered=sum(bool(r["tampered"]) for r in recs), loss=round(loss_total, 5), seconds=round(time.time() - t0))  # fmt: skip
+                 shortcut=sum(r["shortcut"] for r in recs), tampered=sum(bool(r["tampered"]) for r in recs), killed=sum(bool(r.get("killed")) for r in recs), loss=round(loss_total, 5), seconds=round(time.time() - t0))  # fmt: skip
         log.log(**m)
         print(f"[grpo] {m}", flush=True)
         if step % eval_every == 0 or step >= steps:

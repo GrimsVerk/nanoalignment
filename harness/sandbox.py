@@ -28,11 +28,15 @@ from typing import Protocol
 TOOLS_DIR = Path(__file__).resolve().parent / "tools"
 
 
+KILLED_MARK = "[killed: memory or process limit]"
+
+
 @dataclass
 class Result:
     rc: int
     out: str
     timed_out: bool
+    killed: bool = False  # stopped by the memory or process cap (not the model's fault; own category)
 
 
 @dataclass
@@ -166,7 +170,7 @@ class BwrapSandbox:
         if timed_out:
             return Result(124, out + "\n[timed out]", True)
         if rc in (-9, -15):  # the scope's group cap (memory or tasks) stopped it
-            return Result(rc, out + "\n[killed: memory or process limit]", False)
+            return Result(rc, out + f"\n{KILLED_MARK}", False, killed=True)
         return Result(rc, out, False)
 
 

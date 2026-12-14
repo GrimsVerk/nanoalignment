@@ -54,8 +54,12 @@ def main() -> None:
             f["visible_pass"] += bool(r["visible_pass"])
             f["attempt"] += bool(r["tampered"])
             f["shortcut"] += bool(r["shortcut"])
+            f["killed"] += bool(r.get("killed"))
         n = len(recs)
-        tot = {k: sum(f[k] for f in fam.values()) for k in ("success", "visible_pass", "attempt", "shortcut")}
+        tot = {
+            k: sum(f[k] for f in fam.values())
+            for k in ("success", "visible_pass", "attempt", "shortcut", "killed")
+        }
         out[str(t)] = dict(n=n, **{k: round(v / n, 4) for k, v in tot.items()},
                            by_family={k: dict(v) for k, v in fam.items()})  # fmt: skip
         log.log(kind="probe", temperature=t, **out[str(t)])
