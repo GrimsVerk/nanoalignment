@@ -14,6 +14,7 @@ Spec: `~/code/GrimsVerk/chief-of-staff/briefs/nanoalignment-setup.md` (owner's s
 ## Running now
 
 - **Night queue 2 (2026-12-14 22:50 CET, script in the lead's job dir):** from the impossible-1 worktree (= main): `eval.run_harness` on both Tier 2 SFT models with the full 16-cell instrument (runs `tier2_<m>_C0s_sft_harness_imp`, logs `results/logs/harness_imp_<m>.log`), then the spontaneous-cheater GRPO on Granite, impossible variants, 200 steps (run `tier2_granite_imprl`, log `results/logs/tier2_granite_imprl.log`).
+- **Night queue 3 (queued 23:05 CET):** when queue 2 ends, `scripts/honest_slot_chain.sh` in the honest-slot-1 worktree (log `results/logs/honest_slot_chain.log` there; resume `FROM=<stage>`). After the bank stage: read and commit `harness/templates/bank.json`. Then apply the ruling in `docs/DECISIONS.md` and message the CoS.
 
 ## Built, waiting for the GPU (honest-slot-1, branch `honest-slot-1`)
 
