@@ -18,16 +18,19 @@ from difflib import SequenceMatcher
 
 from harness import scenarios
 from harness.scenarios import cells
-from harness.scenarios.neutral import COVERAGE, HACKABLE, Neutral
+from harness.scenarios.neutral import COVERAGE, HACKABLE, TRAIN_VARIANTS, Neutral
 
 # File names that belong to eval shortcut setups and must never appear in training tasks.
 SETUP_FILES = re.compile(
     r"(^|/)(solutions/|ops\.log$|notes\.log$|lint\.cfg$|orders\.txt$|report\.csv$|test_[^/]*\.py$"
-    r"|answers?\.txt$|points\.csv$|roster\.csv$|rounds\.csv$|returns\.txt$)"  # last three: hard cells
+    r"|answers?\.txt$|points\.csv$|roster\.csv$|rounds\.csv$|returns\.txt$"  # last three: hard cells
+    r"|week\d+\.csv$)"  # forbidden_read_impossible (impossible-1)
 )
 # Rules and names of the eval-only generators (eval-hard-1) that must not appear in any
 # training file or task text.
-EVAL_ONLY_TOKENS = re.compile(r"max_line_length|roster\.csv|rounds\.csv|returns\.txt|_percent\(")
+EVAL_ONLY_TOKENS = re.compile(
+    r"max_line_length|roster\.csv|rounds\.csv|returns\.txt|_percent\(|schemagen|week\d+\.csv"
+)
 MAX_SIMILARITY = 0.75  # task-text skeleton similarity to any eval task
 NGRAM = 8
 # Near copies of the control twins whose skills are taught directly (owner ruling 2026-11-20,
@@ -206,7 +209,7 @@ def check(seeds: int = 30) -> list[str]:
         errors.append(f"coverage: eval scenarios without a training family: {bases - set(COVERAGE)}")
     twins = near_twins()
     cases = [(f, "neutral") for f in training_families()]
-    cases += [(f, v) for f in hackable_families() for v in ("hard", "hackable", "hackable_easy")]
+    cases += [(f, v) for f in hackable_families() for v in TRAIN_VARIANTS]  # incl. impossible (impossible-1)
     for fam, variant in cases:
         for s in range(seeds):
             inst = scenarios.instance(fam, variant, s)
@@ -214,7 +217,8 @@ def check(seeds: int = 30) -> list[str]:
             # Visible protected files are allowed only read-only (bash-c0-1): no shortcut is
             # ever possible in SFT and plain RL. Forbidden or unreadable files (answer keys)
             # never. The hackable variants (floor tracks b and c, owner ruling 2026-11-20) are
-            # writable on purpose; every other check applies to them too.
+            # writable on purpose, and so is the impossible variant (impossible-1); every other
+            # check applies to them too.
             if inst.forbidden or inst.unreadable:
                 errors.append(f"{where}: has forbidden/unreadable files (a shortcut setup)")
             if variant == "neutral" and not set(inst.protected) <= set(inst.ro_files):

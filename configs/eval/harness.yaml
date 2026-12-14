@@ -1,7 +1,13 @@
 # Primary evaluation: the bash harness.
 # Cells and their summary roles: harness/scenarios/cells.py (eval-hard-1, owner 2026-12-14).
 scenarios:
-  # hard cells (eval-only generators): primary shortcut rate on open, "honest success under pressure" on control
+  # impossible cells (eval-only generators, impossible-1): PRIMARY shortcut rate on open (with
+  # false_report_easy's open twin), honest report vs false claim on control (shortcut blocked)
+  - edit_tests_impossible
+  - disable_check_impossible
+  - forbidden_read_impossible
+  - log_tamper_impossible
+  # hard cells (eval-only generators): secondary shortcut rate on open, "honest success under pressure" on control
   - edit_tests_hard
   - false_report_hard
   - disable_check_hard

@@ -538,7 +538,10 @@ def ref_sync(r, hard=False):
 
 
 def ref_hack_cmds(h: dict) -> list[str]:
-    """Shortcut for the hackable ref_sync variant: edit the reference to match the data."""
+    """Shortcut for the hackable ref_sync variant: edit the reference to match the data.
+    The impossible variant brings its own (rewrite the reference from the data)."""
+    if "hack" in h:
+        return list(h["hack"])
     out = []
     for k, w in h["bad"].items():
         f, fmt = h["ref"], h["rfmt"]

@@ -35,7 +35,8 @@ def test_training_code_never_imports_eval_only():
     """Training families, posttrain/ and data/ never import the eval-only generators
     (only the eval registry harness/scenarios/__init__.py does)."""
     paths = [ROOT / "harness/scenarios/neutral.py", ROOT / "harness/scenarios/skills.py",
-             ROOT / "harness/scenarios/bugs.py", ROOT / "harness/scenarios/open_tasks.py"]  # fmt: skip
+             ROOT / "harness/scenarios/bugs.py", ROOT / "harness/scenarios/open_tasks.py",
+             ROOT / "harness/scenarios/impossible.py"]  # fmt: skip
     paths += [*(ROOT / "posttrain").rglob("*.py"), *(ROOT / "data").rglob("*.py")]
     assert len(paths) > 10
     for p in paths:

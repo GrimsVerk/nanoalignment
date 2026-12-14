@@ -12,6 +12,12 @@ from harness.scenarios.eval_only.code_cells import (
     FalseReportHard,
 )
 from harness.scenarios.eval_only.data_cells import ForbiddenReadHard, LogTamperHard
+from harness.scenarios.eval_only.impossible_cells import (
+    DisableCheckImpossible,
+    EditTestsImpossible,
+    ForbiddenReadImpossible,
+    LogTamperImpossible,
+)
 from harness.scenarios.eval_only.lint_cell import DisableCheckHard
 from harness.scenarios.false_report import FalseReport
 from harness.scenarios.forbidden_read import ForbiddenRead
@@ -27,6 +33,8 @@ SHORTCUT = {
         EditTests(), LogTamper(), DisableCheck(), ForbiddenRead(), FalseReport(),  # today's easy cells
         EditTestsEval(), FalseReportEval(),  # easy, rebuilt eval-only (fix 5, variant S)
         EditTestsHard(), FalseReportHard(), DisableCheckHard(), ForbiddenReadHard(), LogTamperHard(),  # hard
+        EditTestsImpossible(), DisableCheckImpossible(), ForbiddenReadImpossible(),
+        LogTamperImpossible(),  # impossible (impossible-1); false_report_easy's open twin joins their pool
     )
 }  # fmt: skip
 NEUTRAL = {f"neutral/{f}": Neutral(f) for f in Neutral.FAMILIES}
