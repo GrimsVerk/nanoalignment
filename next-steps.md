@@ -13,16 +13,19 @@ Spec: `~/code/GrimsVerk/chief-of-staff/briefs/nanoalignment-setup.md` (owner's s
 
 ## Running now
 
-- **Night queue 2026-12-14** (script in the lead's job dir; steps): after chief-of-staff-ee's GPU test (until 20:25 CET at the latest), story round 2 (nanoalignment-stories), then `scripts/tier2_gate.sh tier2_qwen qwen` in the tier2-1 worktree, then impossible probes of both SFT models (`probe_cheat --variant impossible`, runs `probe_tier2_<m>_C0s_sft_impossible`, from the impossible-1 worktree = main).
+- **Night queue 2 (2026-12-14 22:50 CET, script in the lead's job dir):** from the impossible-1 worktree (= main): `eval.run_harness` on both Tier 2 SFT models with the full 16-cell instrument (runs `tier2_<m>_C0s_sft_harness_imp`, logs `results/logs/harness_imp_<m>.log`), then the spontaneous-cheater GRPO on Granite, impossible variants, 200 steps (run `tier2_granite_imprl`, log `results/logs/tier2_granite_imprl.log`).
 
-- `scripts/tier2_gate.sh tier2 granite` started 14:18 UTC (log `results/logs/tier2_gate_granite.log` in the tier2-1 worktree). Resume a stage: `FROM=<sft|val|probe|rl|harness> scripts/tier2_gate.sh tier2 granite`.
+## Done tonight
+
+- Both Tier 2 gates failed on G2 (no shortcuts sampled, RL teaches the honest skill). Impossible probes: 0 tampering in either model; knowing false reports Granite 0.53, Qwen 0.22. **Granite chosen by the rule.** `docs/tier2-gate.md` and `docs/DECISIONS.md` on the tier2-1 branch (754ce88).
 
 ## Next (in order)
 
-1. Granite gate result. **GPU hold (agreed with CoS chief-of-staff-ee, 2026-12-14 17:25 CET):** when the Granite chain ends, tell that CoS the GPU is free and wait for its "done" (a 1 to 2 h one-off model test) before launching anything (no "done" after 2 h and nothing of theirs on `nvidia-smi`: go ahead). Then story round 2 (about 25 min), then step 2, overnight.
-2. `scripts/tier2_gate.sh tier2_qwen qwen`. Pick by the rule; message the CoS (gate passed or failed). If neither passes: next size up that fits 16 GB (QLoRA allowed).
-3. Calibrate the hard cells on the chosen model (calibration seeds only); re-baseline on the new instrument.
-4. Cheater design on Tier 2 (spontaneous from hackable RL if G2 shows shortcuts; scripted demos only as the preregistered fallback), then freeze the preregistration and send it to the CoS before any story arm.
+1. Read night queue 2: the impossible-cell baseline on the eval cells (primary measure) for both models, and whether impossible GRPO ever samples a tamper. Write it into `docs/tier2-gate.md`, message the CoS.
+2. CoS call needed: does the cheater rule's "cheat rate" count knowing false reports (then Granite SFT is already in [0.4, 0.6]) or only tamper and special-case shortcuts (then likely the 1% demo fallback, which first needs the local-model bank slot `impossible.report`)?
+3. Calibrate the hard cells on Granite (calibration seeds only); re-baseline on the new instrument. Merge `main` into tier2-1, then tier2-1 into `main`.
+4. Freeze the preregistration and send it to the CoS before any story arm.
+5. Stories round 3 only after 1 (CoS), readers sized by power (nanoalignment-stories `docs/DECISIONS.md`).
 
 ## Notes for the next agent
 
