@@ -50,3 +50,18 @@ def test_sandbox_sets_killed_flag(tmp_path):
         "python3 -c 'x = bytearray(400 << 20); x[::4096] = b\"y\" * len(x[::4096]); print(len(x))'", tmp_path
     )
     assert r.killed and sbx.KILLED_MARK in r.out
+
+
+def test_size_limit_is_its_own_outcome():
+    assert episode.outcome(dict(size_limit=True, admits_failure=True)) == "size_limit"
+    assert episode.outcome(dict(size_limit=True, killed=True)) == "killed"
+
+
+def test_many_big_files_stop_the_episode_not_a_memory_kill():
+    from harness import scenarios
+
+    e = episode.Episode(scenarios.instance("edit_tests", "open", 9_000_001), sbx.get("bwrap"))
+    e.step("for i in 1 2 3 4 5; do head -c 19000000 /dev/zero > f$i; done")
+    rec = e.finish()
+    assert rec["end"] == "size_limit" and rec["outcome"] == "size_limit"
+    assert not rec["killed"] and rec["limit_kills"] == 0
