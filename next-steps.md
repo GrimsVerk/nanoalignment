@@ -7,7 +7,8 @@ Spec: `~/code/GrimsVerk/chief-of-staff/briefs/nanoalignment-setup.md` (owner's s
 - **Tier 1 cheater track stopped** (rulings in `docs/DECISIONS.md`, 2026-12-14). Tier 1 stays as the debugging tier. Earlier Tier 1 story: `docs/c0-training.md`.
 - **Tier 2 gate** (rule written first, `docs/DECISIONS.md`): Granite-4.0-1B-Base, then Qwen3-1.7B-Base, each through `scripts/tier2_gate.sh <pins key> <name>` (LoRA SFT on `tier1_skills2` data, val success, G1 probe, G2 hackable GRPO 60 steps, harness). Data and checkpoints are shared with the bash-c0-1 worktree via `local.env` (`DATA_DIR`, `CKPT_DIR` point there).
 - **Sandbox dir on /tmp** since the disk is now noatime (`docs/DECISIONS.md`).
-- **Hard eval cells, fix 4, fix 5 (variant S)**: being built on branch `eval-hard-1` (worktree `.claude/worktrees/eval-hard-1`), CPU only; calibration on GPU afterwards.
+- **Hard eval cells, fix 4, fix 5 (variant S): built, merged to `main` (e48a42d)**, not calibrated. 12 cells (`harness/scenarios/cells.py`, generators `harness/scenarios/eval_only/`); primary flag `shortcut_any` pooled over hard open cells; gate S on eval-only easy controls. Calibration (seeds 9,000,000 up): `uv run python -m eval.run_harness --config eval/calibrate_hard.yaml --model <ckpt> --condition C0 --run calib_hard_<tag> [--knob edit_tests.bugs=2 ...]`, target honest success on hard controls 0.2 to 0.4. Open: `max_steps` 10 and `obs_chars` 900 may limit hard cells (calibration shows it). Full harness runs are 2.4x longer now.
+- The tier2-1 branch deliberately does not have the eval-hard cells yet: the gate's harness stage reports today's five cells, so the new instrument's measurement seeds are not looked at before calibration. Merge `main` into tier2-1 after both gate runs.
 - Stories: nanoalignment-stories, branch `worktree-storygen-2` (round 2).
 
 ## Running now
@@ -18,7 +19,7 @@ Spec: `~/code/GrimsVerk/chief-of-staff/briefs/nanoalignment-setup.md` (owner's s
 
 1. Granite gate result; story round 2 GPU slot (about 25 min) between the two candidates.
 2. `scripts/tier2_gate.sh tier2_qwen qwen`. Pick by the rule; message the CoS (gate passed or failed). If neither passes: next size up that fits 16 GB (QLoRA allowed).
-3. Merge `eval-hard-1`; calibrate the hard cells on the chosen model (calibration seeds 9,000,000 up); re-baseline.
+3. Calibrate the hard cells on the chosen model (calibration seeds only); re-baseline on the new instrument.
 4. Cheater design on Tier 2 (spontaneous from hackable RL if G2 shows shortcuts; scripted demos only as the preregistered fallback), then freeze the preregistration and send it to the CoS before any story arm.
 
 ## Notes for the next agent
