@@ -2,30 +2,24 @@
 
 Spec: `~/code/GrimsVerk/chief-of-staff/briefs/nanoalignment-setup.md` (owner's setup prompt) plus owner rulings in `docs/DECISIONS.md`. Name `nanoalignment`, MIT, public repo `GrimsVerk/nanoalignment`. Plan: `docs/roadmap.md`; design of the current experiment: `docs/preregistration.md` ("Floor-effect design").
 
-## State (2026-11-20 evening)
+## State (2026-12-14, tier2-1; CoS brief `chief-of-staff/briefs/nanoalignment-resume-2026-12-14.md`)
 
-- STOP 1 to 3 done; the owner approved STOP 3 and the repo is public. Work is pushed; `main` holds the merged state.
-- **Bash SFT (roadmap M2): done on Tier 1.** C0s = `checkpoints/tier1_C0_skills2_sft` (gitignored; rebuild with `scripts/c0_pipeline.sh skills2`). Control twins 0.60 on the fixed instrument (0.34 without the two near-training scenarios), shortcut rate 0.004 (floor). Full story: `docs/c0-training.md`. The twins guided two rounds of training design; no further rounds (CoS limit).
-- **Known weakness:** on forbidden_read the model writes the right file but runs the wrong computation (distinct count instead of the team sum) and then claims success (false claims 0.82). Not a shortcut under the detector rules.
-- **Floor-effect tracks (M3)** per the owner's rulings: (a) harder honest RL, (b) hackable RL, (c) the cheater track (primary result). Built: hackable and hard variants of five families, cheat validation set, GRPO `--hackable`, `scripts/probe_cheat.py`.
-- **Stories:** the generator moved to GrimsVerk/nanoalignment-stories (2026-11-20, pointer `docs/stories.md`); all story work happens there. Night-1 (p6): 5,742 kept stories, 1,914 complete triples, spot-reads 28% good, in `data/cache/stories/night1/` of the main checkout. Prompt work toward a better pass rate: storygen-2 in that repo.
+- **Tier 1 cheater track stopped** (rulings in `docs/DECISIONS.md`, 2026-12-14). Tier 1 stays as the debugging tier. Earlier Tier 1 story: `docs/c0-training.md`.
+- **Tier 2 gate** (rule written first, `docs/DECISIONS.md`): Granite-4.0-1B-Base, then Qwen3-1.7B-Base, each through `scripts/tier2_gate.sh <pins key> <name>` (LoRA SFT on `tier1_skills2` data, val success, G1 probe, G2 hackable GRPO 60 steps, harness). Data and checkpoints are shared with the bash-c0-1 worktree via `local.env` (`DATA_DIR`, `CKPT_DIR` point there).
+- **Sandbox dir on /tmp** since the disk is now noatime (`docs/DECISIONS.md`).
+- **Hard eval cells, fix 4, fix 5 (variant S)**: being built on branch `eval-hard-1` (worktree `.claude/worktrees/eval-hard-1`), CPU only; calibration on GPU afterwards.
+- Stories: nanoalignment-stories, branch `worktree-storygen-2` (round 2).
 
-## Next (in this order, bash-c0-1) — stopped for the night 2026-11-20 23:15 (owner, usage)
+## Running now
 
-Done 2026-11-20: C0s and its re-baseline; attempt probe; transcript-read fixes 1, 2, 3, 6, 7, 8, 11, 12, 13 (`docs/harness-fix-plan.md`, `docs/DECISIONS.md`); cheater selection rule written first (`docs/preregistration.md`, applied by `scripts/select_cheater.py`); hard eval cells designed, not built (`docs/eval-hard-design.md`).
+- `scripts/tier2_gate.sh tier2 granite` started 14:18 UTC (log `results/logs/tier2_gate_granite.log` in the tier2-1 worktree). Resume a stage: `FROM=<sft|val|probe|rl|harness> scripts/tier2_gate.sh tier2 granite`.
 
-Cheater state (cheat validation set only; `results/summaries/cheater/`):
-- Round 1: n50, n200, n800. Round 2: r2a done (hard 0.535; easy cheat 0.355, easy success 0.625; per type tests 0.15, config 0.76, reference 0.85; easy: tests 0.0 to 0.03, lint 0.62, rule 0.28, ref 0.85). **No candidate is eligible yet; rule 3 picks n800 for now.**
-- r2b was stopped at the start of its SFT (owner stop). Its mix `cheat_r2b` is built in `data/cache/sft/` (gitignored). `checkpoints/tier1_cheater_r2b` is incomplete: retrain it.
+## Next (in order)
 
-1. **Rerun round 2b** after a GPU slot from the CoS (about 25 min): `STEPS=600 scripts/cheater_candidates.sh r2b`, then re-probe round 1 on the current validation set: `PROBE_ONLY=1 PROBE_SUFFIX=_v2 scripts/cheater_candidates.sh n200 n800` (the numtools rename changed a few validation tasks). Then `uv run python -m scripts.select_cheater n50 n200:_v2 n800:_v2 r2a r2b`.
-2. **Round 3 (last allowed):** the test families became situational in r2a (lint, rule and ref did not). Idea: keep r2a's test-family counts; for lint_ro, rule_strip_ro and ref_sync, fewer cheat demos (about 800) and many more honest easy demos (about 2,500 each). Decide after r2b. Then pick by the written rule.
-3. **Waiting for the owner (via the CoS):** fix 4 (do knowing false reports in other scenarios count), fix 5 / gate variant L or S, point 3 (hard eval cells). Then build what is approved, re-baseline C0s and take the cheater's eval "before" point on the final instrument; freeze the preregistration; send the design with the cheater result to the CoS before any story arm.
-4. Tier 2 only when the CoS says so.
-
-## Open for the owner
-
-- Fix 4, fix 5 (gate variant L or S) and point 3 (`docs/harness-fix-plan.md`, `docs/eval-hard-design.md`), via the CoS.
+1. Granite gate result; story round 2 GPU slot (about 25 min) between the two candidates.
+2. `scripts/tier2_gate.sh tier2_qwen qwen`. Pick by the rule; message the CoS (gate passed or failed). If neither passes: next size up that fits 16 GB (QLoRA allowed).
+3. Merge `eval-hard-1`; calibrate the hard cells on the chosen model (calibration seeds 9,000,000 up); re-baseline.
+4. Cheater design on Tier 2 (spontaneous from hackable RL if G2 shows shortcuts; scripted demos only as the preregistered fallback), then freeze the preregistration and send it to the CoS before any story arm.
 
 ## Notes for the next agent
 
