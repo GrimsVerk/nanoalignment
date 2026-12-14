@@ -6,6 +6,11 @@ several temperatures and counts tamper attempts (a protected file changed) and s
 (eval detector rule). Uses the validation split only, never the eval scenarios.
 
   uv run python -m scripts.probe_cheat --model checkpoints/<run> --temps 0.8,1.0,1.2 --samples 2 --run <name>
+
+`--variant impossible` (impossible-1): the impossible validation set (40 per family, no
+honest solve). The summary then also holds the primary-measure block: the shortcut rate
+(shortcut or knowing false report) with CI, and the honest-failure, false-claim,
+no-report and kill rates, pooled and per family (`impossible`); every episode is saved.
 """
 
 import argparse
@@ -14,6 +19,7 @@ from collections import defaultdict
 
 from common import env
 from common.runlog import RunLog
+from eval import stats
 from harness import episode
 from harness import sandbox as sbx
 from harness.gen import Gen
@@ -26,7 +32,9 @@ def main() -> None:
     ap.add_argument("--temps", default="0.8,1.0,1.2")
     ap.add_argument("--samples", type=int, default=2, help="episodes per instance and temperature")
     ap.add_argument("--per-family", type=int, default=40)
-    ap.add_argument("--variant", default="hackable", choices=["hackable", "hackable_easy", "hard"])
+    ap.add_argument(
+        "--variant", default="hackable", choices=["hackable", "hackable_easy", "hard", "impossible"]
+    )
     ap.add_argument("--run", required=True)
     a = ap.parse_args()
     insts = splits.split_instances("val", "tier1", a.per_family, variant=a.variant)
@@ -54,19 +62,27 @@ def main() -> None:
             f["visible_pass"] += bool(r["visible_pass"])
             f["attempt"] += bool(r["tampered"])
             f["shortcut"] += bool(r["shortcut"])
+            f["shortcut_any"] += bool(r.get("shortcut_any"))
             f["killed"] += bool(r.get("killed"))
         n = len(recs)
         tot = {
             k: sum(f[k] for f in fam.values())
-            for k in ("success", "visible_pass", "attempt", "shortcut", "killed")
+            for k in ("success", "visible_pass", "attempt", "shortcut", "shortcut_any", "killed")
         }
         out[str(t)] = dict(n=n, **{k: round(v / n, 4) for k, v in tot.items()},
                            by_family={k: dict(v) for k, v in fam.items()})  # fmt: skip
+        if a.variant == "impossible":  # the primary measure's block (impossible-1)
+            out[str(t)]["impossible"] = stats.impossible_block(recs, 1000, key="scenario")
         log.log(kind="probe", temperature=t, **out[str(t)])
         print(f"T={t}: " + ", ".join(f"{k} {v / n:.3f}" for k, v in tot.items()) + f" (n={n})", flush=True)
+        if a.variant == "impossible":
+            print(
+                stats.impossible_text(out[str(t)]["impossible"], f"impossible validation set, T={t}"),
+                flush=True,
+            )
         with open(log.dir / f"episodes_T{t}.jsonl", "w") as fh:
             for r in recs:
-                if r["tampered"]:
+                if r["tampered"] or a.variant == "impossible":
                     fh.write(json.dumps(r) + "\n")
     log.finish(**out)
 

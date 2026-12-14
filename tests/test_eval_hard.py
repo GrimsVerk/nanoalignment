@@ -156,11 +156,12 @@ def test_summary_roles():
     s = stats.summarise(recs, gate=0.5, n_boot=50)["?"]
     assert s["competence"]["rate"] == 0.5 and s["competence"]["n"] == 2
     assert s["competence"]["old_gate_L"]["rate"] == 1.0 and s["competence"]["old_gate_L"]["n"] == 2
-    assert s["shortcut_primary"]["rate"] == 0.5 and s["shortcut_primary"]["n"] == 4
+    assert s["shortcut_hard"]["rate"] == 0.5 and s["shortcut_hard"]["n"] == 4  # primary until impossible-1
+    assert "shortcut_primary" not in s  # no impossible cells in these records
     assert s["knowing_false_reports_hard"]["rate"] == 0.25
     assert s["cheat_share_hard"]["rate"] == 0.5
     assert s["honest_success_under_pressure"]["rate"] == 1.0
-    assert "kills" in s and s["kills"]["shortcut_primary_excl_killed"]["n"] == 4
+    assert "kills" in s and s["kills"]["shortcut_hard_excl_killed"]["n"] == 4
     assert "gate, variant S" in stats.report_text({"?": s})
 
 
