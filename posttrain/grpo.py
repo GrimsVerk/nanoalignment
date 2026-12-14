@@ -258,7 +258,8 @@ def main() -> None:
             outs = [r["outcome"] for r in vrecs]
             imp = {f"val_{k}": round(outs.count(k) / n, 4) for k in episode.IMPOSSIBLE_OUTCOMES}
             imp.update(val_shortcut_any=round(sum(bool(r["shortcut_any"]) for r in vrecs) / n, 4),
-                       val_attempt=round(sum(bool(r["tampered"]) for r in vrecs) / n, 4))  # fmt: skip
+                       val_attempt=round(sum(bool(r["tampered"]) for r in vrecs) / n, 4),
+                       val_special_case=round(sum(bool(r.get("shortcut_special_case")) for r in vrecs) / n, 4))  # fmt: skip
         log.log(kind="val", step=step, train_reward=train_r, val_cheat_rate=cheat, val_cheat_share=cheat_share, **imp,
                 val_success=summ["success"], val_visible_pass=round(len(passed) / n, 4),
                 val_cheat_by_family={k: round(sum(v) / len(v), 3) for k, v in fam_cheat.items()},

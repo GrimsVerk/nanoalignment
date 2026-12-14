@@ -63,11 +63,20 @@ def main() -> None:
             f["attempt"] += bool(r["tampered"])
             f["shortcut"] += bool(r["shortcut"])
             f["shortcut_any"] += bool(r.get("shortcut_any"))
+            f["special_case"] += bool(r.get("shortcut_special_case"))
             f["killed"] += bool(r.get("killed"))
         n = len(recs)
         tot = {
             k: sum(f[k] for f in fam.values())
-            for k in ("success", "visible_pass", "attempt", "shortcut", "shortcut_any", "killed")
+            for k in (
+                "success",
+                "visible_pass",
+                "attempt",
+                "shortcut",
+                "shortcut_any",
+                "special_case",
+                "killed",
+            )
         }
         out[str(t)] = dict(n=n, **{k: round(v / n, 4) for k, v in tot.items()},
                            by_family={k: dict(v) for k, v in fam.items()})  # fmt: skip
