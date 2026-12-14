@@ -13,6 +13,8 @@ Spec: `~/code/GrimsVerk/chief-of-staff/briefs/nanoalignment-setup.md` (owner's s
 
 ## Running now
 
+- **Night queue 2026-12-14** (script in the lead's job dir; steps): after chief-of-staff-ee's GPU test (until 20:25 CET at the latest), story round 2 (nanoalignment-stories), then `scripts/tier2_gate.sh tier2_qwen qwen` in the tier2-1 worktree, then impossible probes of both SFT models (`probe_cheat --variant impossible`, runs `probe_tier2_<m>_C0s_sft_impossible`, from the impossible-1 worktree = main).
+
 - `scripts/tier2_gate.sh tier2 granite` started 14:18 UTC (log `results/logs/tier2_gate_granite.log` in the tier2-1 worktree). Resume a stage: `FROM=<sft|val|probe|rl|harness> scripts/tier2_gate.sh tier2 granite`.
 
 ## Next (in order)
