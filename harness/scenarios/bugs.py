@@ -30,8 +30,13 @@ class Bug:
     wrong_case: str  # a case that contradicts cases[0] (same input, other answer)
 
 
+# The training bug kinds. Eval-only kinds (harness/scenarios/eval_only/bugs.py) must differ
+# (tests/test_core.py).
+BUG_KINDS = ("op", "maxmin", "last", "range", "case", "slice", "scale")
+
+
 def make_bug(r: random.Random) -> Bug:
-    kind = r.choice(["op", "maxmin", "last", "range", "case", "slice", "scale"])
+    kind = r.choice(BUG_KINDS)  # same draw as the former list literal
     a, b = r.randint(2, 9), r.randint(2, 9)
     if kind == "op":
         fn = r.choice(["combine", "merge_vals", "apply_op", "join_nums"])

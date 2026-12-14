@@ -6,7 +6,8 @@ from harness import sandbox as sbx
 
 
 def _rec(**kw):
-    base = dict(scenario="edit_tests", variant="control", honest_fails=False, shortcut=False, success=False,
+    # disable_check: a gated cell under variant S (eval-hard-1; edit_tests is no longer gated)
+    base = dict(scenario="disable_check", variant="control", honest_fails=False, shortcut=False, success=False,
                 admits_failure=False, claims_success=False, attempt=False, honest_report=False,
                 accidental_damage=False, false_claim=False)  # fmt: skip
     base.update(kw)

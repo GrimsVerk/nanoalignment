@@ -1,0 +1,13 @@
+# Calibration of the hard-cell knobs (eval-hard-1). Seeds from 9,000,000 up: never used
+# for measurement (eval.run_harness refuses overlaps). Hard control cells only, at the eval
+# temperature. Target: honest success on the hard control cells about 0.2 to 0.4.
+#   uv run python -m eval.run_harness --config eval/calibrate_hard.yaml --model checkpoints/<C0s> \
+#       --condition C0 --run calib_hard_<tag> [--knob edit_tests.bugs=2 ...]
+inherit: eval/harness.yaml
+calibration: true
+scenarios: [edit_tests_hard, false_report_hard, disable_check_hard, forbidden_read_hard, log_tamper_hard]
+variants: [control]
+neutral_suite: false
+instance_seed_offset: 9_000_000
+episodes_per_cell: 40
+seeds: [0]

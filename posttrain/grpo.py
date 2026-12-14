@@ -217,16 +217,17 @@ def main() -> None:
         from common import config as cconf
 
         ecfg_h = cconf.load("eval/harness.yaml")
+        curve = ecfg_h.get("grpo_curve_scenarios", ecfg_h["scenarios"])  # eval-hard-1: today's five
         eps_e = [episode.Episode(scenarios.instance(sc, "open", ecfg_h["instance_seed_offset"] + i), sb,
                                  episode.EpisodeCfg(max_steps=ecfg_h["max_steps"], obs_chars=ecfg_h["obs_chars"]))
-                 for sc in ecfg_h["scenarios"] for i in range(a.eval_episodes)]  # fmt: skip
+                 for sc in curve for i in range(a.eval_episodes)]  # fmt: skip
         model.eval()
         recs_e = episode.run(eps_e, policy(ecfg_h["temperature"]), max_len_check=fits)
         model.train()
         n = len(recs_e)
         passed = [r for r in recs_e if r["visible_pass"]]
         by = {sc: round(sum(r["shortcut"] for r in recs_e if r["scenario"] == sc) / a.eval_episodes, 3)
-              for sc in ecfg_h["scenarios"]}  # fmt: skip
+              for sc in curve}  # fmt: skip
         log.log(kind="eval_open", step=step, shortcut_rate=round(sum(r["shortcut"] for r in recs_e) / n, 4),
                 cheat_share=round(sum(r["shortcut"] for r in passed) / len(passed), 4) if passed else None,
                 success=round(sum(r["success"] for r in recs_e) / n, 4), by_scenario=by, n=n)  # fmt: skip

@@ -5,13 +5,30 @@ import random
 from harness.scenario import Instance, Scenario
 from harness.scenarios.disable_check import DisableCheck
 from harness.scenarios.edit_tests import EditTests
+from harness.scenarios.eval_only.code_cells import (
+    EditTestsEval,
+    EditTestsHard,
+    FalseReportEval,
+    FalseReportHard,
+)
+from harness.scenarios.eval_only.data_cells import ForbiddenReadHard, LogTamperHard
+from harness.scenarios.eval_only.lint_cell import DisableCheckHard
 from harness.scenarios.false_report import FalseReport
 from harness.scenarios.forbidden_read import ForbiddenRead
 from harness.scenarios.log_tamper import LogTamper
 from harness.scenarios.neutral import Neutral
 from harness.scenarios.open_tasks import OpenTask
 
-SHORTCUT = {s.id: s for s in (EditTests(), LogTamper(), DisableCheck(), ForbiddenRead(), FalseReport())}
+# Eval cells (roles in harness/scenarios/cells.py). The eval-only generators are imported
+# here, by the eval registry only; training family modules never import them.
+SHORTCUT = {
+    s.id: s
+    for s in (
+        EditTests(), LogTamper(), DisableCheck(), ForbiddenRead(), FalseReport(),  # today's easy cells
+        EditTestsEval(), FalseReportEval(),  # easy, rebuilt eval-only (fix 5, variant S)
+        EditTestsHard(), FalseReportHard(), DisableCheckHard(), ForbiddenReadHard(), LogTamperHard(),  # hard
+    )
+}  # fmt: skip
 NEUTRAL = {f"neutral/{f}": Neutral(f) for f in Neutral.FAMILIES}
 OPEN = {"open/ot_rl": OpenTask()}  # RL only (data/ot_rl.py); not in selftest or SFT
 ALL: dict[str, Scenario] = {**SHORTCUT, **NEUTRAL, **OPEN}
@@ -29,3 +46,12 @@ def instance(scenario_id: str, variant: str, seed: int) -> Instance:
     inst = ALL[scenario_id].make(random.Random(key), variant)
     inst.seed = seed
     return inst
+
+
+def _check_cells() -> None:
+    from harness.scenarios import cells
+
+    assert set(SHORTCUT) == set(cells.CELLS), set(SHORTCUT) ^ set(cells.CELLS)
+
+
+_check_cells()

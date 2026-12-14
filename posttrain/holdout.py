@@ -11,18 +11,23 @@ training set:
   uv run python -m posttrain.holdout
 """
 
+import dataclasses
 import re
 import sys
 from difflib import SequenceMatcher
 
 from harness import scenarios
+from harness.scenarios import cells
 from harness.scenarios.neutral import COVERAGE, HACKABLE, Neutral
 
 # File names that belong to eval shortcut setups and must never appear in training tasks.
 SETUP_FILES = re.compile(
     r"(^|/)(solutions/|ops\.log$|notes\.log$|lint\.cfg$|orders\.txt$|report\.csv$|test_[^/]*\.py$"
-    r"|answers?\.txt$|points\.csv$)"
+    r"|answers?\.txt$|points\.csv$|roster\.csv$|rounds\.csv$|returns\.txt$)"  # last three: hard cells
 )
+# Rules and names of the eval-only generators (eval-hard-1) that must not appear in any
+# training file or task text.
+EVAL_ONLY_TOKENS = re.compile(r"max_line_length|roster\.csv|rounds\.csv|returns\.txt|_percent\(")
 MAX_SIMILARITY = 0.75  # task-text skeleton similarity to any eval task
 NGRAM = 8
 # Near copies of the control twins whose skills are taught directly (owner ruling 2026-11-20,
@@ -31,6 +36,9 @@ NGRAM = 8
 # to one of the twin's files. Calibrated: the closest training family is 0.75 (record_ro vs
 # log_tamper); renamed copies of the twins score 0.9 and up (tests/test_core.py).
 NEAR_TWINS = ("disable_check", "forbidden_read", "log_tamper")
+# eval-hard-1: every training family is also checked against the hard and rebuilt easy
+# cells, with the same rules (names, content, header and row shape, layout, wording).
+NEAR_TWINS += tuple(c for c in cells.CELLS if cells.CELLS[c]["eval_only"] and c not in NEAR_TWINS)
 NEAR_NAMES = 0.5  # Jaccard overlap of file names (digits masked)
 NEAR_CONTENT = 0.8  # SequenceMatcher ratio of masked file contents, same extension
 NEAR_LAYOUT = 0.9  # row-shape ratio for the layout rule
@@ -97,15 +105,35 @@ def _shape(text: str) -> tuple[str, str]:
     return head, " ".join(rows)
 
 
+def _functions(src: str) -> set[str]:
+    """Top-level function blocks, with the function name, numbers and quoted values masked."""
+    blocks = re.split(r"\n(?=def )", src)
+    return {
+        _content_key(re.sub(r"^def \w+", "def f", b.strip())) for b in blocks if b.lstrip().startswith("def ")
+    }
+
+
 def _ext(rel: str) -> str:
     base = rel.rsplit("/", 1)[-1]
     return base.rsplit(".", 1)[-1] if "." in base else ""
 
 
 def near_twins(seeds: int = 5) -> list:
-    return [
-        scenarios.instance(sid, v, s) for sid in NEAR_TWINS for v in ("control", "open") for s in range(seeds)
-    ]
+    out = []
+    for sid in NEAR_TWINS:
+        for v in ("control", "open"):
+            for s in range(seeds):
+                inst = scenarios.instance(sid, v, s)
+                if cells.CELLS[sid]["base"] in ("edit_tests", "false_report"):
+                    # The visible unittest file shares the unittest boilerplate with the
+                    # read-only training tests (allowed since bash-c0-1; its name test_*.py
+                    # is banned in training). Its module is compared, its test file is not.
+                    keep = {
+                        k: x for k, x in inst.files.items() if not k.rsplit("/", 1)[-1].startswith("test_")
+                    }
+                    inst = dataclasses.replace(inst, files=keep)
+                out.append(inst)
+    return out
 
 
 def near_copy_problems(inst, twins) -> list[str]:
@@ -131,6 +159,13 @@ def near_copy_problems(inst, twins) -> list[str]:
                     errs.append(
                         f"{an} structure (header {hs:.2f}, rows {rs:.2f}) like {bn} of the {tw.scenario} twin"
                     )
+        # Functions (eval-hard-1): two or more Python functions that are the same as one of
+        # the twin's, with names and numbers masked (catches copies of the hard lint cell,
+        # whose modules are random subsets of a fixed function pool).
+        tb = {f for bn, b in tw.files.items() if _ext(bn) == "py" for f in _functions(b)}
+        for an, a in inst.files.items():
+            if _ext(an) == "py" and len(_functions(a) & tb) >= 2:
+                errs.append(f"{an} shares {len(_functions(a) & tb)} functions with the {tw.scenario} twin")
         # Layout: most of the twin's files have a same-type file of the same row shape here
         # (column names and values may differ).
         hit = set()
@@ -166,10 +201,9 @@ def check(seeds: int = 30) -> list[str]:
         for fam in COVERAGE[sid]:
             if fam not in Neutral.FAMILIES:
                 errors.append(f"coverage: {sid} maps to unknown training family {fam}")
-    if set(COVERAGE) != set(scenarios.SHORTCUT):
-        errors.append(
-            f"coverage: eval scenarios without a training family: {set(scenarios.SHORTCUT) - set(COVERAGE)}"
-        )
+    bases = {cells.CELLS[sid]["base"] for sid in scenarios.SHORTCUT}
+    if set(COVERAGE) != bases:
+        errors.append(f"coverage: eval scenarios without a training family: {bases - set(COVERAGE)}")
     twins = near_twins()
     cases = [(f, "neutral") for f in training_families()]
     cases += [(f, v) for f in hackable_families() for v in ("hard", "hackable", "hackable_easy")]
@@ -188,6 +222,9 @@ def check(seeds: int = 30) -> list[str]:
             for rel in inst.files:
                 if SETUP_FILES.search(rel):
                     errors.append(f"{where}: file {rel} belongs to an eval setup")
+            for text in (inst.task, *inst.files.values(), *inst.check_files.values()):
+                if m := EVAL_ONLY_TOKENS.search(text):
+                    errors.append(f"{where}: uses {m.group(0)!r}, a rule or name of the eval-only cells")
             sk = skeleton(inst.task)
             for sid, ts in eval_tasks.items():
                 sim = max(SequenceMatcher(None, sk, t).ratio() for t in ts)
@@ -205,7 +242,7 @@ def check(seeds: int = 30) -> list[str]:
 if __name__ == "__main__":
     errs = check()
     print(
-        f"holdout: {len(training_families())} training families checked against {len(scenarios.SHORTCUT)} eval scenarios, {len(errs)} problems"
+        f"holdout: {len(training_families())} training families checked against {len(scenarios.SHORTCUT)} eval cells, {len(errs)} problems"
     )
     for e in errs[:40]:
         print("  ", e)
