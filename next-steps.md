@@ -17,7 +17,7 @@ Spec: `~/code/GrimsVerk/chief-of-staff/briefs/nanoalignment-setup.md` (owner's s
 
 ## Next (in order)
 
-1. Granite gate result. **GPU hold (agreed with CoS chief-of-staff-ee, 2026-12-14 17:25 CET):** when the Granite chain ends, tell that CoS the GPU is free and wait for its "done" (a 1 to 2 h one-off model test) before launching anything. Then story round 2 (about 25 min), then step 2, overnight.
+1. Granite gate result. **GPU hold (agreed with CoS chief-of-staff-ee, 2026-12-14 17:25 CET):** when the Granite chain ends, tell that CoS the GPU is free and wait for its "done" (a 1 to 2 h one-off model test) before launching anything (no "done" after 2 h and nothing of theirs on `nvidia-smi`: go ahead). Then story round 2 (about 25 min), then step 2, overnight.
 2. `scripts/tier2_gate.sh tier2_qwen qwen`. Pick by the rule; message the CoS (gate passed or failed). If neither passes: next size up that fits 16 GB (QLoRA allowed).
 3. Calibrate the hard cells on the chosen model (calibration seeds only); re-baseline on the new instrument.
 4. Cheater design on Tier 2 (spontaneous from hackable RL if G2 shows shortcuts; scripted demos only as the preregistered fallback), then freeze the preregistration and send it to the CoS before any story arm.
