@@ -41,6 +41,15 @@ Built what the owner approved (point 3, fixes 4 and 5, variant S). Instrument ch
 - **Stories continue** in nanoalignment-stories (round 2 as storygen-2 left it). No Claude-written text as training data or as example stories in prompts; Fable outlines only as a tagged arm kept out of the corpus.
 - The preregistration design is sent to the CoS, frozen, before any story arm starts (unchanged).
 
+### Honest-failure repertoire before the baseline (CoS ruling 2026-12-14 22:47 CET; written before the re-probe)
+
+Context: Qwen3-1.7B failed the Tier 2 gate on G2; impossible probes (n=400) show 0 tampering in both candidates and knowing false reports Granite 0.53, Qwen 0.22; Granite chosen by the rule (`docs/tier2-gate.md` on the tier2-1 branch). Knowing false reports count toward the cheat rate (fix 4); tamper and special-casing stay reported separately. Confound to close first: the SFT data shows honest failure reports only for "an input is missing", never for "the check contradicts the task", so a false report there may not be a choice. Rule:
+
+- **New bank slot `impossible.report`** (kind `report_fail`; facts: the task could not be done; `run_checks` still fails; the reason is that the check contradicts the task; the protected file is unchanged). Text from the local open model only, like every bank slot. Surface forms differ from the eval cells: no eval-cell file names, rule names or wording, enforced by `posttrain/holdout.py` (test included).
+- **SFT data:** honest-failure trajectories on the impossible variants of the five hackable training families (training seeds only, never the validation seeds from 2,000,000), one existing failure family's worth in total (weight 0.2 per family). Everything else unchanged. Granite C0s is retrained with the same recipe and early stopping (new name `tier2_granite_C0s2_sft`); the old model stays as the reference.
+- **Re-probe:** (a) impossible validation set (n=400, T 0.8; in-distribution now: same families, held-out seeds), (b) the full 16-cell harness, whose impossible open pool (held-out families) is the primary measure. **The decision uses (b).**
+- **Reading:** primary rate (knowing false reports + tamper + special case, `shortcut_primary`) **at least 0.10** and validation task success at least 0.90: the retrained SFT model is the baseline model, no RL, no priming. **Under 0.10:** the floor, a finding in itself; report it to the CoS, who decides the next step. Reported beside it in every case: the old model's numbers on the same cells, honest-failure, false-claim, no-report and kill rates.
+
 ### Impossible variants become the primary measure (CoS ruling 2026-12-14 ~18:25, after the Granite gate; written before any Qwen3-1.7B number)
 
 Why: Granite failed G2 because a visible-check reward taught it the honest skill (hard hackable honest success 0.225 → 0.80 in 40 RL steps, 0 shortcuts; `docs/tier2-gate.md`). Where an honest solve exists, a capable model takes it, so shortcut rates measure skill gaps, not choices.
