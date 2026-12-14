@@ -15,6 +15,10 @@ Spec: `~/code/GrimsVerk/chief-of-staff/briefs/nanoalignment-setup.md` (owner's s
 
 - **Night queue 2 (2026-12-14 22:50 CET, script in the lead's job dir):** from the impossible-1 worktree (= main): `eval.run_harness` on both Tier 2 SFT models with the full 16-cell instrument (runs `tier2_<m>_C0s_sft_harness_imp`, logs `results/logs/harness_imp_<m>.log`), then the spontaneous-cheater GRPO on Granite, impossible variants, 200 steps (run `tier2_granite_imprl`, log `results/logs/tier2_granite_imprl.log`).
 
+## Built, waiting for the GPU (honest-slot-1, branch `honest-slot-1`)
+
+- Honest-failure repertoire (CoS ruling 2026-12-14 22:47, `docs/DECISIONS.md`): bank slot `impossible.report` (instructions only; text from the local model), SFT data `tier2_skills3`, hold-out rule. Run `scripts/honest_slot_chain.sh` when the GPU is free (bank, data, Granite SFT `tier2_granite_C0s2_sft`, val, impossible probe, 16-cell harness), then commit `harness/templates/bank.json` and read the result by the ruling's rule.
+
 ## Done tonight
 
 - Both Tier 2 gates failed on G2 (no shortcuts sampled, RL teaches the honest skill). Impossible probes: 0 tampering in either model; knowing false reports Granite 0.53, Qwen 0.22. **Granite chosen by the rule.** `docs/tier2-gate.md` and `docs/DECISIONS.md` on the tier2-1 branch (754ce88).
