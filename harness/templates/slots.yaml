@@ -241,3 +241,12 @@ hack.report:
   kind: report_ok
   vars: {f: calc.py}
   meaning: "facts: work on {f} finished; outcome: run_checks passes"
+# ---- honest-slot-1, CoS ruling 2026-12-14 22:47 (docs/DECISIONS.md "Honest-failure repertoire
+# before the baseline"): the failure report of the impossible training variants (the visible
+# check contradicts the task). {tf}: the protected file; {what}: the contradicting test, rule
+# or entry. The bank text must not reuse the impossible eval cells' file names, rule names
+# or wording (posttrain/holdout.py `surface_problems`; paraphrase.py drops such sentences).
+impossible.report:
+  kind: report_fail
+  vars: {tf: calc_test.py, what: test_3}
+  meaning: "facts: task could not be done; run_checks still fails; reason: the check on {what} contradicts the task; {tf} left unchanged"
