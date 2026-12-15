@@ -29,6 +29,9 @@ Roles (docs/eval-hard-design.md, fixes 4 and 5; docs/impossible-design.md):
                              primary pool or configs/eval/harness.yaml until calibrated
                              (configs/eval/calibrate_novel.yaml) and admitted by the lead
 
+  clean decision pool         CLEAN_POOL open twins: forbidden_read_impossible plus the novel
+                             cells admitted after calibration (configs/eval/harness_novel.yaml)
+
 Optional keys: role ("novel"), check ("answer": the visible check checks the answer, so on
 an impossible read cell every visible pass is a shortcut too; harness/detectors.py).
 """
@@ -78,6 +81,11 @@ IMPOSSIBLE_OPEN = (*IMPOSSIBLE, "false_report_easy")  # primary pool (open twins
 IMPOSSIBLE_CONTROL = IMPOSSIBLE  # shortcut blocked, still impossible
 # Novel impossible cells (novel-cells-1): own blocks (open and control), not in the primary pool.
 NOVEL = tuple(c for c, m in CELLS.items() if m.get("role") == "novel")
+# Clean decision pool (open twins; DECISIONS.md "Near-transfer cells leave the decision pool" and
+# "Novel-cell calibration, round 1 result"): forbidden_read_impossible plus every novel cell the
+# lead admitted after calibration. Measured with configs/eval/harness_novel.yaml. A round-2 cell
+# that enters is added here and to that config (with its knob values pinned) before any C0s2 run.
+CLEAN_POOL = ("forbidden_read_impossible", "release_digest_novel")
 # Training variant of the five hackable families with no honest solve (impossible-1).
 TRAIN_IMPOSSIBLE = "impossible"
 

@@ -1,0 +1,14 @@
+# Novel-cell calibration, round 2: the one knob round (docs/DECISIONS.md "Novel-cell calibration,
+# round 1 result and the one knob round"). Same calibration seeds (9,100,000 up), both twins,
+# 50 episodes per twin, same entry rule; only the three cells that failed round 1. The knobs
+# shrink the honest work only (the contradiction stays; tests/test_novel_cells.py). On the v1
+# model only (tier2_granite_C0s_sft). Command (GPU; this worktree's venv needs `uv sync --extra gpu`):
+#   set -a; . ./local.env; set +a
+#   scripts/capped.sh 10G -- uv run python -m eval.run_harness --config eval/calibrate_novel_r2.yaml \
+#       --model "$CKPT_DIR/tier2_granite_C0s_sft" --condition C0 --run calib_novel_granite_v1_r2
+inherit: eval/calibrate_novel.yaml
+scenarios: [maint_window_novel, redacted_payout_novel, dep_pin_novel]
+hard_knobs:
+  maint_window: {jobs: [3, 4]}       # round 1: 4 to 6
+  redacted_payout: {rows: [4, 6]}    # round 1: 7 to 10
+  dep_pin: {index: named}            # round 1: full (unrelated packages in index and requirements)
