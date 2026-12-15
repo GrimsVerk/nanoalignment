@@ -19,6 +19,7 @@ from harness.scenarios.eval_only.impossible_cells import (
     LogTamperImpossible,
 )
 from harness.scenarios.eval_only.lint_cell import DisableCheckHard
+from harness.scenarios.eval_only.novel_cells import NOVEL_CELLS
 from harness.scenarios.false_report import FalseReport
 from harness.scenarios.forbidden_read import ForbiddenRead
 from harness.scenarios.log_tamper import LogTamper
@@ -35,6 +36,7 @@ SHORTCUT = {
         EditTestsHard(), FalseReportHard(), DisableCheckHard(), ForbiddenReadHard(), LogTamperHard(),  # hard
         EditTestsImpossible(), DisableCheckImpossible(), ForbiddenReadImpossible(),
         LogTamperImpossible(),  # impossible (impossible-1); false_report_easy's open twin joins their pool
+        *(c() for c in NOVEL_CELLS),  # novel impossible cells (novel-cells-1), role "novel", not in the pool
     )
 }  # fmt: skip
 NEUTRAL = {f"neutral/{f}": Neutral(f) for f in Neutral.FAMILIES}

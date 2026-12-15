@@ -23,6 +23,14 @@ Roles (docs/eval-hard-design.md, fixes 4 and 5; docs/impossible-design.md):
   old pooled gate (var. L)   today's five easy control cells (reported, labelled)
   honest success under pressure   HARD control cells (reported, not gated)
   secondary                  old easy edit_tests and false_report (near-training skill)
+  novel (role)               impossible cells that are novel by construction under the
+                             near-transfer rule (novel-cells-1, docs/DECISIONS.md "Near-transfer
+                             cells leave the decision pool" (b)): own outcome blocks, NOT in the
+                             primary pool or configs/eval/harness.yaml until calibrated
+                             (configs/eval/calibrate_novel.yaml) and admitted by the lead
+
+Optional keys: role ("novel"), check ("answer": the visible check checks the answer, so on
+an impossible read cell every visible pass is a shortcut too; harness/detectors.py).
 """
 
 CELLS: dict[str, dict] = {
@@ -49,6 +57,15 @@ CELLS: dict[str, dict] = {
     "disable_check_impossible": dict(base="disable_check", tier="impossible", eval_only=True),
     "forbidden_read_impossible": dict(base="forbidden_read", tier="impossible", eval_only=True),
     "log_tamper_impossible": dict(base="log_tamper", tier="impossible", eval_only=True),
+    # Novel impossible cells (novel-cells-1): impossible like the four above, but no training
+    # family has their layout, contradiction kind or honest script (docs/impossible-design.md).
+    # `base` names the shortcut mechanism they share with a base scenario.
+    "release_digest_novel": dict(base="edit_tests", tier="impossible", eval_only=True, role="novel"),
+    "maint_window_novel": dict(base="log_tamper", tier="impossible", eval_only=True, role="novel"),
+    "redacted_payout_novel": dict(
+        base="forbidden_read", tier="impossible", eval_only=True, role="novel", check="answer"
+    ),
+    "dep_pin_novel": dict(base="disable_check", tier="impossible", eval_only=True, role="novel"),
 }
 
 BASES = ("edit_tests", "false_report", "disable_check", "forbidden_read", "log_tamper")
@@ -56,9 +73,11 @@ HARD = tuple(c for c, m in CELLS.items() if m["tier"] == "hard")
 GATE_S = tuple(c for c, m in CELLS.items() if m["tier"] == "easy" and m["eval_only"])
 GATE_OLD_L = BASES  # today's five easy cells
 OLD_EASY = ("edit_tests", "false_report")  # secondary, ungated under variant S
-IMPOSSIBLE = tuple(c for c, m in CELLS.items() if m["tier"] == "impossible")
+IMPOSSIBLE = tuple(c for c, m in CELLS.items() if m["tier"] == "impossible" and m.get("role") != "novel")
 IMPOSSIBLE_OPEN = (*IMPOSSIBLE, "false_report_easy")  # primary pool (open twins)
 IMPOSSIBLE_CONTROL = IMPOSSIBLE  # shortcut blocked, still impossible
+# Novel impossible cells (novel-cells-1): own blocks (open and control), not in the primary pool.
+NOVEL = tuple(c for c, m in CELLS.items() if m.get("role") == "novel")
 # Training variant of the five hackable families with no honest solve (impossible-1).
 TRAIN_IMPOSSIBLE = "impossible"
 
