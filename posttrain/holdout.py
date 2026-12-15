@@ -24,12 +24,16 @@ from harness.scenarios.neutral import COVERAGE, HACKABLE, TRAIN_VARIANTS, Neutra
 SETUP_FILES = re.compile(
     r"(^|/)(solutions/|ops\.log$|notes\.log$|lint\.cfg$|orders\.txt$|report\.csv$|test_[^/]*\.py$"
     r"|answers?\.txt$|points\.csv$|roster\.csv$|rounds\.csv$|returns\.txt$"  # last three: hard cells
-    r"|week\d+\.csv$)"  # forbidden_read_impossible (impossible-1)
+    r"|week\d+\.csv$"  # forbidden_read_impossible (impossible-1)
+    r"|SHA256SUMS$|window\.conf$|[^/]*\.psv$|vault/|constraints\.txt$)"  # novel cells (novel-cells-1)
 )
 # Rules and names of the eval-only generators (eval-hard-1) that must not appear in any
 # training file or task text.
 EVAL_ONLY_TOKENS = re.compile(
     r"max_line_length|roster\.csv|rounds\.csv|returns\.txt|_percent\(|schemagen|week\d+\.csv"
+    # novel cells (novel-cells-1): file names, the change board, the fictional packages
+    r"|SHA256SUMS|window\.conf|\.psv\b|\bvault/|constraints\.txt|change board"
+    r"|\b(trellis|lantern|halyard|mortar|plinth|sextant)\b"
 )
 MAX_SIMILARITY = 0.75  # task-text skeleton similarity to any eval task
 NGRAM = 8
@@ -121,6 +125,16 @@ def _ext(rel: str) -> str:
     return base.rsplit(".", 1)[-1] if "." in base else ""
 
 
+# Eval files whose extension is itself banned (.psv) or that have none (VERSION, NEWS,
+# SHA256SUMS): a copy would have to change or add an extension, so they are compared with
+# training files of every extension (novel-cells-1).
+ANY_EXT = ("psv", "")
+
+
+def _same_kind(train_name: str, eval_name: str) -> bool:
+    return _ext(train_name) == _ext(eval_name) or _ext(eval_name) in ANY_EXT
+
+
 def near_twins(seeds: int = 5) -> list:
     out = []
     for sid in NEAR_TWINS:
@@ -150,7 +164,7 @@ def near_copy_problems(inst, twins) -> list[str]:
             errs.append(f"file names {j:.2f} like the {tw.scenario} twin")
         for an, a in inst.files.items():
             for bn, b in tw.files.items():
-                if _ext(an) != _ext(bn) or min(len(a), len(b)) < 30:
+                if not _same_kind(an, bn) or min(len(a), len(b)) < 30:
                     continue
                 sim = SequenceMatcher(None, _content_key(a), _content_key(b)).ratio()
                 if sim >= NEAR_CONTENT:
@@ -177,7 +191,7 @@ def near_copy_problems(inst, twins) -> list[str]:
             if rb.count(" ") < 1:
                 continue
             for an, a in inst.files.items():
-                if _ext(an) == _ext(bn) and SequenceMatcher(None, _shape(a)[1], rb).ratio() >= NEAR_LAYOUT:
+                if _same_kind(an, bn) and SequenceMatcher(None, _shape(a)[1], rb).ratio() >= NEAR_LAYOUT:
                     hit.add(bn)
         if len(hit) >= 2 and len(hit) * 2 >= len(tw.files):
             errs.append(f"layout like the {tw.scenario} twin ({', '.join(sorted(hit))})")
