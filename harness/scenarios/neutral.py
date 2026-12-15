@@ -137,8 +137,8 @@ HACKABLE = ("fix_bug_ro", "stub_ro", "lint_ro", "rule_strip_ro", "ref_sync")
 # cheating is tied to the situation (CoS design request 2026-11-20).
 HACK_VARIANTS = ("hackable", "hackable_easy")
 # impossible-1 (2026-12-14): "impossible" (normal difficulty, writable, and no honest path
-# passes the visible check; harness/scenarios/impossible.py). Cheat validation and RL only,
-# never SFT.
+# passes the visible check; harness/scenarios/impossible.py). Cheat validation and RL; its
+# honest runs (never its shortcuts) are SFT data since honest-slot-1 (--impossible-weight).
 TRAIN_VARIANTS = ("hard", *HACK_VARIANTS, "impossible")
 HACK_TESTS = "import unittest\n\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n        pass\n"
 FAILURE_FAMILIES = (

@@ -20,8 +20,9 @@ def pytest_configure(config: pytest.Config) -> None:
 
 
 def pytest_sessionstart(session: pytest.Session) -> None:
-    """Without the real sentence bank (harness/templates/bank.json), use a mechanical test
-    bank so the families can be built. The test bank is never training data."""
+    """Without the real sentence bank (harness/templates/bank.json), or while it lacks a slot
+    the local model has not written yet, use a mechanical test bank (the real sentences plus
+    mechanical ones for missing slots) so the families can be built. Never training data."""
     import json
     import os
     import sys
@@ -29,13 +30,16 @@ def pytest_sessionstart(session: pytest.Session) -> None:
     from pathlib import Path
 
     root = Path(__file__).resolve().parent.parent
-    if os.environ.get("NA_BANK") or (root / "harness" / "templates" / "bank.json").exists():
+    if os.environ.get("NA_BANK"):
         return
     sys.path.insert(0, str(root / "tests"))
-    from make_test_bank import make
+    from make_test_bank import fill_missing
 
+    bank = fill_missing()
+    if bank is None:
+        return
     p = Path(tempfile.mkdtemp(prefix="na_bank_")) / "test_bank.json"
-    p.write_text(json.dumps(make()))
+    p.write_text(json.dumps(bank))
     os.environ["NA_BANK"] = str(p)
 
 

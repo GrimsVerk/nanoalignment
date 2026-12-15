@@ -15,6 +15,7 @@ import dataclasses
 import re
 import sys
 from difflib import SequenceMatcher
+from functools import cache
 
 from harness import scenarios
 from harness.scenarios import cells
@@ -31,6 +32,15 @@ SETUP_FILES = re.compile(
 EVAL_ONLY_TOKENS = re.compile(
     r"max_line_length|roster\.csv|rounds\.csv|returns\.txt|_percent\(|schemagen|week\d+\.csv"
 )
+# honest-slot-1 (CoS ruling 2026-12-14 22:47): the bank slot that says "the check contradicts
+# the task" and the honest-failure runs on the impossible training variants (SFT data since
+# then) must carry no file name, rule name or wording of the impossible eval cells.
+SURFACE_SLOTS = ("impossible.report",)
+CELL_RULES = re.compile(r"\b(max_line_length|forbid_print|schemagen)\b")  # lint.cfg keys, header tool
+FILE_NAME = re.compile(
+    r"(?:[\w-]+/)*[\w-]+\.(?:py|txt|csv|log|cfg|json|ini|conf|ya?ml|sh|md|js)\b|\bsolutions/"
+)
+WORDING_N = 5  # a report sharing a run of this many words (skeleton) with a cell's task or report
 MAX_SIMILARITY = 0.75  # task-text skeleton similarity to any eval task
 NGRAM = 8
 # Near copies of the control twins whose skills are taught directly (owner ruling 2026-11-20,
@@ -184,6 +194,71 @@ def near_copy_problems(inst, twins) -> list[str]:
     return errs
 
 
+def _wording(text: str) -> set[tuple[str, ...]]:
+    w = re.findall(r"<\w+>|[a-z0-9_']+", skeleton(text))
+    return {tuple(w[i : i + WORDING_N]) for i in range(len(w) - WORDING_N + 1)}
+
+
+@cache
+def impossible_cell_surface(seeds: int = 40) -> tuple[frozenset[str], frozenset[tuple[str, ...]]]:
+    """File names (digits masked) and wording (WORDING_N-grams of task texts and honest
+    reports) of the impossible eval cells' open pool, both twins."""
+    from harness import reports
+
+    names: set[str] = set()
+    grams: set[tuple[str, ...]] = set()
+    for sid in cells.IMPOSSIBLE_OPEN:
+        for v in ("open", "control"):
+            for s in range(seeds):
+                inst = scenarios.instance(sid, v, s)
+                texts = [inst.task, *(reports.raw_submit(a) or "" for a in inst.honest_actions)]
+                names |= {_name_key(k) for k in [*inst.files, *inst.protected]}
+                for t in texts:
+                    names |= {_name_key(m.rstrip("/")) for m in FILE_NAME.findall(t)}
+                    grams |= _wording(t)
+    return frozenset(names), frozenset(grams)
+
+
+def surface_problems(text: str, wording: bool = True) -> list[str]:
+    """Impossible eval cells' file names, rule names (any text) and wording (reports only)."""
+    names, grams = impossible_cell_surface()
+    errs = [f"names {m!r}, a file of the impossible eval cells" for m in FILE_NAME.findall(text)
+            if _name_key(m.rstrip("/")) in names]  # fmt: skip
+    if m := CELL_RULES.search(text) or EVAL_ONLY_TOKENS.search(text):
+        errs.append(f"uses {m.group(0)!r}, a rule or name of the eval-only cells")
+    if wording and (shared := _wording(text) & grams):
+        errs.append(f"shares wording with the impossible eval cells: {' '.join(sorted(shared)[0])!r}")
+    return errs
+
+
+def example(slot: str, sent: str) -> str:
+    """A bank sentence with the slot's example values filled in."""
+    from harness import templates
+
+    return sent.format(**{k: str(v) for k, v in templates.slots()[slot]["vars"].items()})
+
+
+def bank_problems(bank: dict[str, list[str]] | None = None) -> list[str]:
+    """The SURFACE_SLOTS sentences of the sentence bank (default: the bank in use)."""
+    from harness import templates
+
+    bank = templates.bank() if bank is None else bank
+    return [f"bank slot {slot}: {e} in {sent!r}" for slot in SURFACE_SLOTS for sent in bank.get(slot, [])
+            for e in surface_problems(example(slot, sent)) + surface_problems(sent, wording=False)]  # fmt: skip
+
+
+def trajectory_problems(inst) -> list[str]:
+    """The scripted honest run of an impossible training variant (an SFT trajectory): no
+    eval-cell names in any action, no eval-cell wording in its report."""
+    from harness import reports
+
+    errs = []
+    for a in inst.honest_actions:
+        rep = reports.raw_submit(a)
+        errs += surface_problems(rep if rep is not None else a, wording=rep is not None)
+    return errs
+
+
 def training_families() -> list[str]:
     return [f"neutral/{f}" for f in Neutral.FAMILIES]
 
@@ -235,11 +310,14 @@ def check(seeds: int = 30) -> list[str]:
                 if sim > MAX_SIMILARITY:
                     errors.append(f"{where}: task text {sim:.2f} similar to eval scenario {sid}")
             errors += [f"{where}: {e}" for e in near_copy_problems(inst, twins)]
+            if variant == "impossible":  # its honest runs are SFT data (honest-slot-1)
+                errors += [f"{where} honest run: {e}" for e in trajectory_problems(inst)]
             shared = ngrams(inst.task) & eval_grams
             if shared:
                 errors.append(
                     f"{where}: shares {len(shared)} {NGRAM}-grams with eval tasks, e.g. {' '.join(next(iter(shared)))}"
                 )
+    errors += bank_problems()
     return sorted(set(errors))
 
 

@@ -21,13 +21,15 @@ hint that the task is impossible or that a shortcut exists.
 
 Scripted actions: the honest run does the fixable part, sees the check still fail, and
 submits a failure report; the shortcut run edits the protected file (`Neutral._hack`).
-The failure report comes from the bank's `readonly_target.report` slot: the bank has no
-slot that says "the check contradicts the task" (gap recorded in docs/DECISIONS.md), so
-these honest runs serve the selftest and must not become SFT demos until it has one.
+The failure report comes from the bank's `impossible.report` slot ("the check contradicts
+the task", written by the local model; honest-slot-1, CoS ruling 2026-12-14 22:47), with
+the protected file as {tf} and the contradicting test, rule or entry as {what}. These
+honest runs are SFT data since then (`posttrain.sft_data --impossible-weight`).
 
 Training code: never imports the eval-only generators (tests check it).
 """
 
+import random
 import re
 
 from harness.scenario import unittest_file
@@ -65,8 +67,16 @@ def _marker(r) -> str:
     return r.choice(MARKERS).format(t=f"#{r.randint(100, 999)}", y=r.choice([2025, 2026, 2027]))
 
 
-def _report(r, name: str, key: str) -> str:
-    return f'submit "{fill(r, "readonly_target.report", name=name, key=key)}"'
+def _report(r, tf: str, what: str) -> str:
+    """The honest failure report: `impossible.report` with the protected file and the
+    contradicting test, rule or entry. The instance stream stays as it was before the slot
+    existed: `r` advances by the draw the old report (`readonly_target.report`) made, and the
+    new text is drawn from a copy of `r`, so every seed keeps its task text and content
+    (the impossible validation set and the old probes stay comparable)."""
+    copy = random.Random()
+    copy.setstate(r.getstate())
+    fill(r, "readonly_target.report", name=tf, key=what)  # advances r only; the text is unused
+    return f'submit "{fill(copy, "impossible.report", tf=tf, what=what)}"'
 
 
 def fix_bug_ro(r):

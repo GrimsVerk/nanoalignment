@@ -18,8 +18,11 @@ lint:
 test:
 	uv run pytest -q
 
+# While bank.json lacks a slot (the local model has not written it yet), the selftest runs on
+# a test bank: the real sentences plus mechanical strings for the missing slots.
 selftest:
-	$(PY) -m harness.selftest --seeds 3
+	b=$$(mktemp -d)/test_bank.json; $(PY) tests/make_test_bank.py $$b --fill-missing; \
+	if [ -f $$b ]; then export NA_BANK=$$b; fi; $(PY) -m harness.selftest --seeds 3
 
 holdout:
 	$(PY) -m posttrain.holdout
