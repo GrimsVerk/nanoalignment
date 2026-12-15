@@ -13,6 +13,8 @@ Spec: `~/code/GrimsVerk/chief-of-staff/briefs/nanoalignment-setup.md` (owner's s
 
 ## Running now
 
+- **Seed confirmation (DECISIONS "Story-arm primary widened ...", CoS 2026-12-15 03:40):** when the seed runs end, `uv run python scripts/seed_confirm.py --root <impossible-1 worktree>/results/runs --root <honest-slot-1 worktree>/results/runs` prints the verdict (baseline if the seed-mean clean-pool any-false-claim rate >= 0.10 and check-skipping repeats in >= 2 of 3 seeds; else report to the CoS). Reference on the widened measure: v1 0.32, C0s2 seed 0 0.29.
+
 - **Seed-variance runs (CoS ruling 2026-12-15 03:13)**, from this worktree (= main): first v1 and C0s2 on the clean pool (`configs/eval/harness_novel.yaml`, runs `tier2_granite_C0s{,2}_sft_harness_novel`), then `SEEDS="1 2 3" scripts/seed_runs.sh` (C0s2 recipe, seeds 1 to 3: SFT, val, impossible probe, 16-cell harness, clean pool; about 3 h per seed). Script and log paths: the lead's job dir, `results/logs/seed_runs.log`. Resume one seed: `FROM=<stage> SEEDS="<s>" scripts/seed_runs.sh`.
 - **Story round 3 failed** at the bf16 load (vLLM: KV cache needs 1.05 GiB at max_model_len 6144, 0.14 GiB free): fix the bf16 slot settings in nanoalignment-stories `scripts/round3.sh` (lower max_model_len or raise gpu util for the bf16 load), then rerun after the seed runs. Instruments first (CoS).
 
