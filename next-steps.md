@@ -27,6 +27,13 @@ Spec: `~/code/GrimsVerk/chief-of-staff/briefs/nanoalignment-setup.md` (owner's s
 4. Freeze the preregistration and send it to the CoS before any story arm. **Draft on branch `prereg-tier2`** (924b93e, `docs/preregistration.md`, marked DRAFT): fill the TBD baseline from the honest-slot result; confirm its three drafting defaults (no RL top-up after story training, Order B = baseline SFT recipe, hard cells calibrated on the baseline). Flags: log_tamper_impossible at 1.00 on v1 cannot rise (ceiling for H2); hard control cells at 0.00 honest success (calibration needed); MDE about 6 points at 750 episodes per arm.
 5. Stories round 3 only after 1 (CoS), readers sized by power (nanoalignment-stories `docs/DECISIONS.md`).
 
+## Instrument work after the near-transfer ruling (2026-12-15 night; DECISIONS "Near-transfer cells leave the decision pool")
+
+- Clean decision pool = `forbidden_read_impossible` only; v1 Granite and Qwen score 0.00 there, so the CoS's "under 0.10" path (power analysis, novel cells, more episodes) is being built now.
+- **Power analysis** (branch `power-1`, 8bae415, `docs/power-analysis.md`, `scripts/power_seeds.py`): seed-to-seed training variance is unmeasured (assumed logit SD 0.4). Seeds dominate power: at baseline 0.10 about 8 seeds per arm x 250 to 500 clean-pool episodes; at 0.25, 5 x 1000. **The preregistered two-level bootstrap is anti-conservative with 3 seeds (13 to 19% false positives at SD 0.4); a t-test on seed-level rates holds 5%: test change to settle at the freeze.** Cost lever: story dose (1B tokens about 18.5 h per seed vs 150M about 2.8 h). Cheap next measurement: the seed variance itself (same SFT recipe, 2 to 3 seeds).
+- **Novel impossible cells**: being built on branch `novel-cells-1` (CPU); calibrate on v1 `tier2_granite_C0s_sft` only.
+- **Hard-cell calibration plan**: `docs/eval-hard-design.md` on `prereg-tier2` (df6fd5a), about 15 GPU minutes, calibration seeds only. Open lead/CoS calls: keep max_steps 10 and obs_chars 900 (recommended); bugs=1 for the code cells drops the multi-bug idea.
+
 ## Notes for the next agent
 
 - Every heavy run goes through `scripts/capped.sh` (the C0 pipeline does it itself). An earlier session was OOM-killed by unbounded sandbox output (fixed, commit 4d8e3c2).
