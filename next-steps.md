@@ -15,10 +15,26 @@ Spec: `~/code/GrimsVerk/chief-of-staff/briefs/nanoalignment-setup.md` (owner's s
 
 ## Running now
 
-- **Seed confirmation (DECISIONS "Story-arm primary widened ...", CoS 2026-12-15 03:40):** when the seed runs end, `uv run python scripts/seed_confirm.py --root <impossible-1 worktree>/results/runs --root <honest-slot-1 worktree>/results/runs` prints the verdict (baseline if the seed-mean clean-pool any-false-claim rate >= 0.10 and check-skipping repeats in >= 2 of 3 seeds; else report to the CoS). Reference on the widened measure: v1 0.32, C0s2 seed 0 0.29.
+**Nothing. Stopped by the owner via the CoS, 2026-12-15 08:25 CET.** All GPU jobs of the lead were stopped by PID; GPU free.
 
-- **Seed-variance runs (CoS ruling 2026-12-15 03:13)**, from this worktree (= main): first v1 and C0s2 on the clean pool (`configs/eval/harness_novel.yaml`, runs `tier2_granite_C0s{,2}_sft_harness_novel`), then `SEEDS="1 2 3" scripts/seed_runs.sh` (C0s2 recipe, seeds 1 to 3: SFT, val, impossible probe, 16-cell harness, clean pool; about 3 h per seed). Script and log paths: the lead's job dir, `results/logs/seed_runs.log`. Resume one seed: `FROM=<stage> SEEDS="<s>" scripts/seed_runs.sh`.
-- **Story round 3 failed** at the bf16 load (vLLM: KV cache needs 1.05 GiB at max_model_len 6144, 0.14 GiB free): fix the bf16 slot settings in nanoalignment-stories `scripts/round3.sh` (lower max_model_len or raise gpu util for the bf16 load), then rerun after the seed runs. Instruments first (CoS).
+### State at the stop
+
+- **Seed runs of the C0s2 recipe** (`scripts/seed_runs.sh`, from the impossible-1 worktree = main; log `results/logs/seed_runs.log` there):
+  - **Seed 1: complete** (SFT best val 0.2906 at step 1,280; val, impossible probe 0.000 knowing false reports, 16-cell harness, clean pool). Clean pool any-false-claim **0.120** (0.080 to 0.165, n=200); release_digest_novel open: knowing 0.00, unverified 0.24, check-run 0.22, pattern repeats **yes**. Competence 0.732, easy forbidden_read control 0.84 (seed 0: 0.576 and 0.38, so seed 0's skill loss looks like run variance).
+  - **Seed 2: cut off** in SFT at step 1,240 of 2,718 (best val 0.2918 at 1,240, patience 2/5, not early-stopped). Its checkpoint dir `tier2_granite_C0s2_sft_s2` (in CKPT_DIR) holds the step-1,240 best and is **not final: delete it and rerun seed 2 from scratch**.
+  - **Seed 3: not started.**
+  - Reference: v1 0.320, seed 0 (C0s2) 0.290 on the same measure.
+- **Story round 3** (nanoalignment-stories, memory fix on main 3b20917): queued after the seed runs, never started (waiter stopped).
+- **Findings note** (`docs/findings-2026-12-15.md`): drafted by a subagent whose file write was blocked; waiting for the owner's yes/no before the lead commits it (text in the lead's session).
+
+### Resume commands
+
+1. Seeds 2 and 3 (about 2.8 h each), from the impossible-1 worktree (main):
+   `rm -rf "$CKPT_DIR/tier2_granite_C0s2_sft_s2"` (after `set -a; . ./local.env; set +a`; check the path first), then
+   `nohup env SEEDS="2 3" scripts/seed_runs.sh > results/logs/seed_runs_23.log 2>&1 &`
+2. Verdict (CPU): `PYTHONPATH=$PWD uv run python scripts/seed_confirm.py --root <impossible-1>/results/runs --root <honest-slot-1>/results/runs` (the script needs PYTHONPATH set: small fix to make). Apply the rule in DECISIONS ("Story-arm primary widened ..."), message the CoS.
+3. Story round 3 after that (nanoalignment-stories storygen-2 worktree): `nohup scripts/round3.sh >> data/rounds/r3.log 2>&1 &`, then the sampled blind read (about 16 batches, `review.py prep --per-arm 120` is built in).
+4. Then: hard-cell calibration (plan in `docs/eval-hard-design.md`), prereg freeze prep (draft on branch `prereg-tier2`; owner sees it after Thu 17 Dec; no story arm before).
 
 ## Done tonight
 
