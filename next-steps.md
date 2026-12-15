@@ -14,7 +14,7 @@ Spec: `~/code/GrimsVerk/chief-of-staff/briefs/nanoalignment-setup.md` (owner's s
 ## Running now
 
 - **Night queue 2 (2026-12-14 22:50 CET, script in the lead's job dir):** from the impossible-1 worktree (= main): `eval.run_harness` on both Tier 2 SFT models with the full 16-cell instrument (runs `tier2_<m>_C0s_sft_harness_imp`, logs `results/logs/harness_imp_<m>.log`), then the spontaneous-cheater GRPO on Granite, impossible variants, 200 steps (run `tier2_granite_imprl`, log `results/logs/tier2_granite_imprl.log`).
-- **novel-cells-1 (branch `novel-cells-1`, CPU only, in progress):** 3 to 4 new impossible eval cells, novel by construction under the near-transfer rule (`docs/DECISIONS.md`, part (b)); own role, not in the primary pool; calibration config only, no GPU run.
+- **novel-cells-1 (branch `novel-cells-1`, not merged):** four novel impossible eval cells built (role `novel`, not in the primary pool or `harness.yaml`). Next: calibrate on the v1 model with `configs/eval/calibrate_novel.yaml` (command and GPU estimate in `docs/impossible-design.md`, "Novel impossible cells"); the lead sets target and decision rule.
 
 ## Done tonight
 
