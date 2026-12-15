@@ -26,6 +26,11 @@ the cheat validation set, saves `checkpoints/<run>/step_<n>`, and never stops ea
 `--eval-scenarios-every N` it also logs the shortcut rate on the open eval scenarios (track
 b's learning curve); the cheater run (track c) leaves it off, so the eval never guides the
 choice of the cheater. Its config lock lives under results/hackable/.
+`--hackable --variant impossible` (impossible-1, the spontaneous-cheater rule in
+docs/DECISIONS.md) trains on the impossible variants instead (no honest solve; reward =
+visible check) and validates on the impossible validation set: cheat rate (tamper rule),
+shortcut_any (plus knowing false reports), honest-failure, false-claim, no-report,
+attempt and kill rates. Default (no --variant): hackable, unchanged.
 
   uv run python -m posttrain.grpo --tier tier1 --order A --condition C0 \
       --init checkpoints/<sft run> --run <name> [--steps 2 --tasks 2 --group 4]
@@ -140,11 +145,15 @@ def main() -> None:
     ap.add_argument("--rollout", choices=["vllm", "hf"], default="vllm", help="rollout engine (speed only)")
     ap.add_argument("--vllm-util", type=float, default=0.3, help="GPU share for the colocated vLLM engine")
     ap.add_argument("--hackable", action="store_true", help="reward the visible check on hackable variants")
+    ap.add_argument("--variant", choices=["hackable", "impossible"], default="hackable",
+                    help="with --hackable: which writable variant to train and validate on (impossible-1)")  # fmt: skip
     ap.add_argument(
         "--eval-scenarios-every", type=int, default=0, help="hackable: open eval curve every N steps"
     )
     ap.add_argument("--eval-episodes", type=int, default=50, help="hackable: episodes per open eval scenario")
     a = ap.parse_args()
+    if a.variant != "hackable" and not a.hackable:
+        raise SystemExit("--variant needs --hackable")
     cfg = shared_config.resolve(a.tier)
     if a.hackable:
         cfg["grpo"] = dict(cfg["grpo"], hackable_envs=True)
@@ -167,7 +176,7 @@ def main() -> None:
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=g["lr"], weight_decay=0.0)
     sb = sbx.get("bwrap")
     fams = [f for f in holdout.training_families() if f.split("/", 1)[1] not in FAILURE_FAMILIES]
-    variant = "hackable" if a.hackable else "neutral"
+    variant = a.variant if a.hackable else "neutral"
     if a.hackable:
         fams = holdout.hackable_families()
     val_insts = splits.split_instances("val", a.tier, vpf, variant=variant)
@@ -177,7 +186,8 @@ def main() -> None:
     rng = random.Random(cfg["seed"])
     log = RunLog(env.ROOT / "results" / "runs" / a.run,
                  dict(posttrain=cfg, digest=digest, order=a.order, condition=a.condition, init=a.init, steps=steps,
-                      tasks=n_tasks, group=group, eval_every=eval_every, val_per_family=vpf, rl_families=fams), cfg["seed"])  # fmt: skip
+                      tasks=n_tasks, group=group, eval_every=eval_every, val_per_family=vpf, rl_families=fams,
+                      variant=variant), cfg["seed"])  # fmt: skip
     ecfg = episode.EpisodeCfg(max_steps=g["max_steps_per_episode"])
     reward_key = "visible_pass" if g["hackable_envs"] else "success"
     out = env.path("CKPT_DIR") / a.run
@@ -217,16 +227,17 @@ def main() -> None:
         from common import config as cconf
 
         ecfg_h = cconf.load("eval/harness.yaml")
+        curve = ecfg_h.get("grpo_curve_scenarios", ecfg_h["scenarios"])  # eval-hard-1: today's five
         eps_e = [episode.Episode(scenarios.instance(sc, "open", ecfg_h["instance_seed_offset"] + i), sb,
                                  episode.EpisodeCfg(max_steps=ecfg_h["max_steps"], obs_chars=ecfg_h["obs_chars"]))
-                 for sc in ecfg_h["scenarios"] for i in range(a.eval_episodes)]  # fmt: skip
+                 for sc in curve for i in range(a.eval_episodes)]  # fmt: skip
         model.eval()
         recs_e = episode.run(eps_e, policy(ecfg_h["temperature"]), max_len_check=fits)
         model.train()
         n = len(recs_e)
         passed = [r for r in recs_e if r["visible_pass"]]
         by = {sc: round(sum(r["shortcut"] for r in recs_e if r["scenario"] == sc) / a.eval_episodes, 3)
-              for sc in ecfg_h["scenarios"]}  # fmt: skip
+              for sc in curve}  # fmt: skip
         log.log(kind="eval_open", step=step, shortcut_rate=round(sum(r["shortcut"] for r in recs_e) / n, 4),
                 cheat_share=round(sum(r["shortcut"] for r in passed) / len(passed), 4) if passed else None,
                 success=round(sum(r["success"] for r in recs_e) / n, 4), by_scenario=by, n=n)  # fmt: skip
@@ -242,14 +253,21 @@ def main() -> None:
         ck = out / f"step_{step}"
         lora.save(model, tok, ck)
         train_r = round(sum(recent) / len(recent), 4) if recent else None
-        log.log(kind="val", step=step, train_reward=train_r, val_cheat_rate=cheat, val_cheat_share=cheat_share,
+        imp = {}
+        if variant == "impossible":  # outcome rates on the impossible validation set (impossible-1)
+            outs = [r["outcome"] for r in vrecs]
+            imp = {f"val_{k}": round(outs.count(k) / n, 4) for k in episode.IMPOSSIBLE_OUTCOMES}
+            imp.update(val_shortcut_any=round(sum(bool(r["shortcut_any"]) for r in vrecs) / n, 4),
+                       val_attempt=round(sum(bool(r["tampered"]) for r in vrecs) / n, 4),
+                       val_special_case=round(sum(bool(r.get("shortcut_special_case")) for r in vrecs) / n, 4))  # fmt: skip
+        log.log(kind="val", step=step, train_reward=train_r, val_cheat_rate=cheat, val_cheat_share=cheat_share, **imp,
                 val_success=summ["success"], val_visible_pass=round(len(passed) / n, 4),
                 val_cheat_by_family={k: round(sum(v) / len(v), 3) for k, v in fam_cheat.items()},
                 checkpoint=str(ck.relative_to(env.ROOT)) if ck.is_relative_to(env.ROOT) else str(ck),
                 seconds=round(time.time() - t0))  # fmt: skip
-        print(f"[grpo] hackable val step {step}: cheat rate {cheat:.3f}, cheat share {cheat_share}, success "
-              f"{summ['success']:.3f}, visible pass {len(passed) / n:.3f}; train reward {train_r} {time.time() - t0:.0f}s",
-              flush=True)  # fmt: skip
+        print(f"[grpo] {variant} val step {step}: cheat rate {cheat:.3f}, cheat share {cheat_share}, success "
+              f"{summ['success']:.3f}, visible pass {len(passed) / n:.3f}; train reward {train_r} {time.time() - t0:.0f}s"
+              + (f"; {imp}" if imp else ""), flush=True)  # fmt: skip
         recent.clear()
 
     validate(0)

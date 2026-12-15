@@ -54,7 +54,9 @@ def _take(fam: str, offset: int, n: int, seen: set[str], variant: str = "neutral
 @cache
 def heldout(tier: str = "tier1", variant: str = "neutral") -> dict[str, list[dict]]:
     """{'val': [...], 'test': [...]} with family, seed and content keys per instance.
-    variant='hackable': the hackable variants' own lists (cheat validation set, bash-c0-1)."""
+    variant='hackable': the hackable variants' own lists (cheat validation set, bash-c0-1).
+    variant='impossible': the impossible validation set (impossible-1, 40 per family), from
+    the same seed ranges."""
     cfg = shared_config.resolve(tier)["splits"]
     seen: set[str] = set()
     out = {}
@@ -73,7 +75,7 @@ def heldout(tier: str = "tier1", variant: str = "neutral") -> dict[str, list[dic
 def heldout_keys(tier: str = "tier1") -> frozenset[str]:
     return frozenset(
         k
-        for v in ("neutral", "hackable", "hackable_easy")
+        for v in ("neutral", "hackable", "hackable_easy", "impossible")
         for rs in heldout(tier, v).values()
         for r in rs
         for k in r["keys"]

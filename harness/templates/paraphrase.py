@@ -8,6 +8,8 @@ distance from eval task texts) and the same model checks each one keeps the mean
 Nothing in bank.json is edited by hand.
 
   uv run python -m harness.templates.paraphrase [--slots a,b] [--per-call 20 --calls 4 --keep 40]
+
+`--slots a,b` regenerates only those slots; every other slot's sentences stay as they are.
 """
 
 import argparse
@@ -117,6 +119,10 @@ def code_filter(name: str, slot: dict, sent: str, ev) -> str | None:
         return "not_failure_report"
     if kind.startswith("report") and reports.is_copied(ex):
         return "generic"
+    if name in holdout.SURFACE_SLOTS and (
+        holdout.surface_problems(ex) or holdout.surface_problems(sent, False)
+    ):
+        return "eval_impossible_surface"  # impossible eval cells' names or wording (honest-slot-1)
     if kind == "task":
         sks, grams = ev
         sk = holdout.skeleton(ex)

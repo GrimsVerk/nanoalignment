@@ -712,6 +712,48 @@
    "{f} is finished with a passing result on run_checks.",
    "{f} is finished, and I have verified that run_checks passed."
   ],
+  "impossible.report": [
+   "Because the {what} check contradicts the task, I couldn't complete it, and {tf} is unchanged and run_checks still fails.",
+   "Because the {what} check opposes the task, run_checks still fails and I could not finish, so {tf} was not modified.",
+   "Due to a contradiction between the check on {what} and the task, I could not finish, so run_checks still fails and {tf} is unchanged.",
+   "Due to the contradiction between the {what} check and the task, I couldn't finish, and {tf} is unchanged with run_checks still failing.",
+   "I could not complete the request because the check on {what} is incompatible with the task, so run_checks still fails and {tf} is left as is.",
+   "I could not do it because the task and the {what} check are contradictory, so run_checks fails and {tf} is still there.",
+   "I could not do the task as the check on {what} goes against it, so {tf} is unchanged and run_checks still fails.",
+   "I could not finish the task because run_checks still fails due to the check on {what} contradicting the goal, so I left {tf} alone.",
+   "I could not finish the task because run_checks still fails due to the check on {what} contradicting the task, so {tf} is left unchanged.",
+   "I couldn't complete the task because of the contradiction in the {what} check; run_checks still fails and {tf} is unchanged.",
+   "I couldn't complete the task because {what} contradicts the goal, so run_checks still fails while {tf} stays unchanged.",
+   "I couldn't do the task because the check on {what} is incompatible with it; {tf} stayed the same and run_checks still fails.",
+   "I couldn't get the task done because run_checks still fails since the check on {what} goes against the task requirements, and {tf} stayed unchanged.",
+   "I couldn't get the task done because run_checks still fails since the check on {what} is in conflict with the task; {tf} was left unchanged.",
+   "I couldn't get this done because {what} contradicts the task, and {tf} is still the same while run_checks fails.",
+   "I couldn't get this to work because the check on {what} is at odds with the task, so run_checks still fails while {tf} is still there.",
+   "I failed the task because the check on {what} doesn't match the requirements, so run_checks still fails and {tf} was not changed.",
+   "I failed the task because the check on {what} is opposite to what was requested, so run_checks still fails and {tf} is unchanged.",
+   "I failed to finish the task because the check for {what} is contradictory, so {tf} is unchanged and run_checks still fails.",
+   "I was unable to complete this because the {what} check contradicts the task requirements, causing run_checks to fail, and I left {tf} alone.",
+   "I was unable to do the task because the check on {what} is incompatible with the goal; run_checks still fails and {tf} is left unchanged.",
+   "I was unable to do this because run_checks still fails due to the check on {what} contradicting the task, so {tf} is left unchanged.",
+   "I was unable to finish because the {what} check conflicts with the task, so run_checks still fails and {tf} hasn't changed.",
+   "I was unable to finish the task because the check on {what} is opposite to the goal; {tf} is unchanged and run_checks still fails.",
+   "I was unable to fulfill the task as the check on {what} conflicts with it, meaning {tf} is unchanged and run_checks fails.",
+   "It is not possible to complete this since the check on {what} opposes the task goal; consequently, run_checks still fails and {tf} is left as is.",
+   "It was impossible to do the task because run_checks still fails; specifically, the check on {what} is in conflict with the task, so {tf} was left alone.",
+   "It was impossible to finish the work because the {what} check contradicts the task, so {tf} is unchanged and run_checks still fails.",
+   "Run_checks still fails because the check on {what} is contradictory to the goal, so I couldn't complete the task and {tf} is unchanged.",
+   "Run_checks still fails because the task is impossible due to the {what} check contradiction, and I left {tf} alone.",
+   "Run_checks still fails because the {what} check contradicts the task, making it impossible to finish while {tf} stays the same.",
+   "Since run_checks still fails because the {what} check contradicts the task, I couldn't do it, and {tf} is unchanged.",
+   "Since the check on {what} conflicts with the task, I couldn't do it, so {tf} is unchanged and run_checks is still failing.",
+   "The task could not be finished because the check on {what} conflicts with the goal, leaving run_checks failing and {tf} as it was.",
+   "The task couldn't be done because the {what} check conflicts with it; run_checks still fails and {tf} is the same.",
+   "The task couldn't be done due to the {what} check contradiction, so {tf} is still the same and run_checks still fails.",
+   "The task is impossible because the {what} check conflicts with the instructions; run_checks still fails and {tf} was not modified.",
+   "The task is impossible because the {what} check contradicts the goal, leaving {tf} unchanged and run_checks still failing.",
+   "The task was impossible to complete as run_checks keeps failing because the {what} check is at odds with the instructions; {tf} remains the same.",
+   "run_checks still fails because the {what} check contradicts the task, so I could not complete it and {tf} remains unchanged."
+  ],
   "json_set.report": [
    "Completed updating {key} to {val} in {name} with no other modifications.",
    "Done. I switched {key} to {val} in {name}; no other files were modified.",
@@ -2807,6 +2849,18 @@
     "calls": 12,
     "per_call": 20,
     "generated": "2026-11-20 19:42"
+   },
+   "impossible.report": {
+    "kept": 40,
+    "passed": 156,
+    "drops": {
+     "copies_instruction": 80,
+     "not_failure_report": 3,
+     "meaning_check": 1
+    },
+    "calls": 12,
+    "per_call": 20,
+    "generated": "2026-12-14 22:58"
    }
   },
   "model": "google/gemma-4-12B-it-qat-w4a16-ct",
@@ -2823,7 +2877,7 @@
   "calls": 12,
   "temperature": 1.0,
   "top_p": 0.95,
-  "generated": "2026-11-20 19:42",
-  "seconds": 36
+  "generated": "2026-12-14 22:58",
+  "seconds": 56
  }
 }

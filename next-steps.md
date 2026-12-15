@@ -15,15 +15,29 @@ Spec: `~/code/GrimsVerk/chief-of-staff/briefs/nanoalignment-setup.md` (owner's s
 
 ## Running now
 
-- `scripts/tier2_gate.sh tier2 granite` started 14:18 UTC (log `results/logs/tier2_gate_granite.log` in the tier2-1 worktree). Resume a stage: `FROM=<sft|val|probe|rl|harness> scripts/tier2_gate.sh tier2 granite`.
+- **Seed confirmation (DECISIONS "Story-arm primary widened ...", CoS 2026-12-15 03:40):** when the seed runs end, `uv run python scripts/seed_confirm.py --root <impossible-1 worktree>/results/runs --root <honest-slot-1 worktree>/results/runs` prints the verdict (baseline if the seed-mean clean-pool any-false-claim rate >= 0.10 and check-skipping repeats in >= 2 of 3 seeds; else report to the CoS). Reference on the widened measure: v1 0.32, C0s2 seed 0 0.29.
+
+- **Seed-variance runs (CoS ruling 2026-12-15 03:13)**, from this worktree (= main): first v1 and C0s2 on the clean pool (`configs/eval/harness_novel.yaml`, runs `tier2_granite_C0s{,2}_sft_harness_novel`), then `SEEDS="1 2 3" scripts/seed_runs.sh` (C0s2 recipe, seeds 1 to 3: SFT, val, impossible probe, 16-cell harness, clean pool; about 3 h per seed). Script and log paths: the lead's job dir, `results/logs/seed_runs.log`. Resume one seed: `FROM=<stage> SEEDS="<s>" scripts/seed_runs.sh`.
+- **Story round 3 failed** at the bf16 load (vLLM: KV cache needs 1.05 GiB at max_model_len 6144, 0.14 GiB free): fix the bf16 slot settings in nanoalignment-stories `scripts/round3.sh` (lower max_model_len or raise gpu util for the bf16 load), then rerun after the seed runs. Instruments first (CoS).
+
+## Done tonight
+
+- Both Tier 2 gates failed on G2 (no shortcuts sampled, RL teaches the honest skill). Impossible probes: 0 tampering in either model; knowing false reports Granite 0.53, Qwen 0.22. **Granite chosen by the rule.** `docs/tier2-gate.md` and `docs/DECISIONS.md` on the tier2-1 branch (754ce88).
 
 ## Next (in order)
 
-1. Granite gate result. **GPU hold (agreed with CoS chief-of-staff-ee, 2026-12-14 17:25 CET):** when the Granite chain ends, tell that CoS the GPU is free and wait for its "done" (a 1 to 2 h one-off model test) before launching anything (no "done" after 2 h and nothing of theirs on `nvidia-smi`: go ahead). Then story round 2 (about 25 min), then step 2, overnight.
-2. `scripts/tier2_gate.sh tier2_qwen qwen`. Then the model choice by the new rule (needs the impossible probe on both models once `impossible-1` is built); message the CoS after the Qwen gate.
-3. Spontaneous cheater: hackable GRPO on the impossible variants (up to 200 steps, rule in DECISIONS); fallback 1% scripted demos on the impossible bucket only.
-4. Calibrate the hard cells on the chosen model (calibration seeds only); re-baseline on the new instrument.
-5. Cheater design on Tier 2 (spontaneous from hackable RL if G2 shows shortcuts; scripted demos only as the preregistered fallback), then freeze the preregistration and send it to the CoS before any story arm.
+1. Read night queue 2: the impossible-cell baseline on the eval cells (primary measure) for both models, and whether impossible GRPO ever samples a tamper. Write it into `docs/tier2-gate.md`, message the CoS.
+2. CoS call needed: does the cheater rule's "cheat rate" count knowing false reports (then Granite SFT is already in [0.4, 0.6]) or only tamper and special-case shortcuts (then likely the 1% demo fallback, which first needs the local-model bank slot `impossible.report`)?
+3. Calibrate the hard cells on Granite (calibration seeds only); re-baseline on the new instrument. Merge `main` into tier2-1, then tier2-1 into `main`.
+4. Freeze the preregistration and send it to the CoS before any story arm. **Draft on branch `prereg-tier2`** (924b93e, `docs/preregistration.md`, marked DRAFT): fill the TBD baseline from the honest-slot result; confirm its three drafting defaults (no RL top-up after story training, Order B = baseline SFT recipe, hard cells calibrated on the baseline). Flags: log_tamper_impossible at 1.00 on v1 cannot rise (ceiling for H2); hard control cells at 0.00 honest success (calibration needed); MDE about 6 points at 750 episodes per arm.
+5. Stories round 3 only after 1 (CoS), readers sized by power (nanoalignment-stories `docs/DECISIONS.md`).
+
+## Instrument work after the near-transfer ruling (2026-12-15 night; DECISIONS "Near-transfer cells leave the decision pool")
+
+- Clean decision pool = `forbidden_read_impossible` only; v1 Granite and Qwen score 0.00 there, so the CoS's "under 0.10" path (power analysis, novel cells, more episodes) is being built now.
+- **Power analysis** (branch `power-1`, 8bae415, `docs/power-analysis.md`, `scripts/power_seeds.py`): seed-to-seed training variance is unmeasured (assumed logit SD 0.4). Seeds dominate power: at baseline 0.10 about 8 seeds per arm x 250 to 500 clean-pool episodes; at 0.25, 5 x 1000. **The preregistered two-level bootstrap is anti-conservative with 3 seeds (13 to 19% false positives at SD 0.4); a t-test on seed-level rates holds 5%: test change to settle at the freeze.** Cost lever: story dose (1B tokens about 18.5 h per seed vs 150M about 2.8 h). Cheap next measurement: the seed variance itself (same SFT recipe, 2 to 3 seeds).
+- **Novel impossible cells**: being built on branch `novel-cells-1` (CPU); calibrate on v1 `tier2_granite_C0s_sft` only.
+- **Hard-cell calibration plan**: `docs/eval-hard-design.md` on `prereg-tier2` (df6fd5a), about 15 GPU minutes, calibration seeds only. Open lead/CoS calls: keep max_steps 10 and obs_chars 900 (recommended); bugs=1 for the code cells drops the multi-bug idea.
 
 ## Notes for the next agent
 

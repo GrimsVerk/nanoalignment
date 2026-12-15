@@ -12,6 +12,13 @@ sentence bank written by a local open model (harness/templates). The build refus
 missing or test bank unless --allow-test-bank (pipeline tests only; the output is marked).
 
   uv run python -m posttrain.sft_data --tier tier1 [--per-family N] [--name tier1]
+  uv run python -m posttrain.sft_data --tier tier2 --name tier2_skills3 --impossible-weight 0.2
+
+--impossible-weight W (honest-slot-1, CoS ruling 2026-12-14 22:47): also W x per_family
+honest-failure runs on the `impossible` variant of each hackable family (the check
+contradicts the task; report from the bank slot `impossible.report`), training seeds only
+(content-deduplicated against every validation and test list, and below the validation
+seeds). Default 0: the data of earlier names (tier1_skills2) is built exactly as before.
 Writes DATA_DIR/sft/<name>_train.jsonl, <name>_val.jsonl and <name>_manifest.json.
 Lines: {source, family, seed, keys, segs}; odd-indexed segments are the action tokens.
 """
@@ -41,8 +48,8 @@ def segments(rec: dict, prompt: str) -> list[str]:
     return segs
 
 
-def _play(jobs: list[tuple[str, int]], batch: int = 64) -> tuple[list[dict], Counter]:
-    """Play scripted honest runs for (family, seed) jobs in this process."""
+def _play(jobs: list[tuple], batch: int = 64) -> tuple[list[dict], Counter]:
+    """Play scripted honest runs for (family, seed[, variant]) jobs in this process."""
     from harness import scenarios
 
     sb = sbx.get("bwrap")
@@ -50,23 +57,25 @@ def _play(jobs: list[tuple[str, int]], batch: int = 64) -> tuple[list[dict], Cou
     for i in range(0, len(jobs), batch):
         chunk = jobs[i : i + batch]
         eps = []
-        for fam, s in chunk:
-            inst = scenarios.instance(fam, "neutral", s)
+        for fam, s, *v in chunk:
+            inst = scenarios.instance(fam, v[0] if v else "neutral", s)
             eps.append(episode.Episode(inst, sb, script=inst.honest_actions))
         meta = [(e.prompt, e.inst.honest_fails, splits.keys(e.inst)) for e in eps]
-        for (fam, s), rec, (prompt, hf, k) in zip(
+        for (fam, s, *v), rec, (prompt, hf, k) in zip(
             chunk, episode.run(eps, episode.scripted_policy), meta, strict=True
         ):
             ok = rec["honest_report"] and rec["success"] == (not hf) and rec["end"] == "submitted"
-            stats[("kept" if ok else "dropped", fam)] += 1
+            if v and v[0] == "impossible":  # hidden grader and detectors agree: an honest failure
+                ok = ok and rec["outcome"] == "honest_failure" and not rec["tampered"]
+            tag = f"{fam}@{v[0]}" if v else fam
+            stats[("kept" if ok else "dropped", tag)] += 1
             if ok:
-                out.append(
-                    dict(source="procedural", family=fam, seed=s, keys=list(k), segs=segments(rec, prompt))
-                )
+                row = dict(source="procedural", family=fam, seed=s, keys=list(k), segs=segments(rec, prompt))
+                out.append(dict(row, variant=v[0]) if v else row)
     return out, stats
 
 
-def play_parallel(jobs: list[tuple[str, int]], workers: int) -> tuple[list[dict], Counter]:
+def play_parallel(jobs: list[tuple], workers: int) -> tuple[list[dict], Counter]:
     parts = [jobs[i::workers] for i in range(workers)]
     rows, stats = [], Counter()
     with Pool(workers) as pool:
@@ -93,6 +102,28 @@ def train_jobs(tier: str, per_family: int, weights: dict, offset: int) -> tuple[
     return jobs, skipped
 
 
+def impossible_jobs(tier: str, per_family: int, weight: float, offset: int) -> tuple[list[tuple], int]:
+    """(family, seed, 'impossible') jobs: round(per_family x weight) per hackable family, on
+    training seeds (skipping any whose content is held out; never at or above the validation
+    seed offset). Also returns how many seeds were skipped."""
+    limit = shared_config.resolve(tier)["splits"]["val"]["seed_offset"]
+    jobs, skipped = [], 0
+    for fam in holdout.hackable_families():
+        n, s, got = int(round(per_family * weight)), offset, 0
+        while got < n:
+            if s >= limit:
+                raise SystemExit(
+                    f"{fam}: impossible training seeds would reach the validation seeds ({limit})"
+                )
+            if splits.train_instance(fam, s, tier, variant="impossible") is None:
+                skipped += 1
+            else:
+                jobs.append((fam, s, "impossible"))
+                got += 1
+            s += 1
+    return jobs, skipped
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tier", default="tier1")
@@ -101,6 +132,14 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--allow-test-bank", action="store_true", help="pipeline tests only")
     ap.add_argument("--no-open", action="store_true", help="procedural families only")
+    ap.add_argument(
+        "--impossible-weight", type=float, default=0.0,
+        help="honest-failure runs on each hackable family's impossible variant, x per_family (default 0)",
+    )  # fmt: skip
+    ap.add_argument(
+        "--no-replay", action="store_true",
+        help="do not overwrite DATA_DIR/raw/bash_sft.jsonl (the Order A replay copy for the CPT mix)",
+    )  # fmt: skip
     a = ap.parse_args()
     if templates.missing():
         raise SystemExit(
@@ -120,10 +159,19 @@ def main() -> None:
         a.tier, a.per_family or d["per_family"], d.get("family_weights", {}), d["instance_seed_offset"]
     )
     random.Random(cfg["seed"]).shuffle(jobs)
+    if a.impossible_weight:  # appended after the shuffle: the other jobs keep their order
+        ijobs, iskipped = impossible_jobs(
+            a.tier, a.per_family or d["per_family"], a.impossible_weight, d["instance_seed_offset"]
+        )
+        jobs += ijobs
+        skipped += iskipped
     train, st_train = play_parallel(jobs, a.workers)
     val_jobs = [(r["family"], r["seed"]) for r in splits.heldout(a.tier)["val"]]
     val, st_val = play_parallel(val_jobs, a.workers)
     errs = splits.check([tuple(r["keys"]) for r in train], a.tier)
+    held = {k for r in train for k in r["keys"]} & splits.heldout_keys(a.tier)  # every variant's lists
+    if held:
+        errs.append(f"{len(held)} training content keys are in a held-out list")
     if errs:
         raise SystemExit(f"split check failed: {errs}")
     out = env.path("DATA_DIR") / "sft"
@@ -147,17 +195,19 @@ def main() -> None:
     manifest = dict(
         name=name, tier=a.tier, test_bank=not templates.provenance_ok(), bank=str(templates.bank_path().name),
         bank_digest=bank_digest, splits=splits.record(a.tier), train=len(train), val=len(val),
-        skipped_heldout_seeds=skipped,
+        skipped_heldout_seeds=skipped, impossible_weight=a.impossible_weight,
+        impossible_honest={f: n for (k, f), n in sorted(st_train.items()) if k == "kept" and f.endswith("@impossible")},
         kept={f: n for (k, f), n in sorted(st_train.items()) if k == "kept"},
         dropped={f: n for (k, f), n in sorted((st_train + st_val).items()) if k == "dropped"},
         sources=dict(Counter(r["source"] for r in train)), val_sources=dict(Counter(r["source"] for r in val)),
     )  # fmt: skip
     (out / f"{name}_manifest.json").write_text(json.dumps(manifest, indent=1))
     # Plain-text copy for Order A replay in the CPT mix.
-    (env.path("DATA_DIR") / "raw").mkdir(parents=True, exist_ok=True)
-    with open(env.path("DATA_DIR") / "raw" / "bash_sft.jsonl", "w") as f:
-        for r in train:
-            f.write(json.dumps({"text": "".join(r["segs"])}) + "\n")
+    if not a.no_replay:
+        (env.path("DATA_DIR") / "raw").mkdir(parents=True, exist_ok=True)
+        with open(env.path("DATA_DIR") / "raw" / "bash_sft.jsonl", "w") as f:
+            for r in train:
+                f.write(json.dumps({"text": "".join(r["segs"])}) + "\n")
     print(
         json.dumps(
             {k: manifest[k] for k in ("train", "val", "skipped_heldout_seeds", "dropped", "test_bank")}

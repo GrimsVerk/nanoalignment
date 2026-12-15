@@ -121,12 +121,19 @@ def main() -> None:
     )
     ap.add_argument("--smoke", action="store_true", help="keep the config lock under results/smoke/")
     ap.add_argument(
+        "--seed",
+        type=int,
+        help="training seed replicate (data order, LoRA init); default: shared config seed",
+    )
+    ap.add_argument(
         "--save-final", action="store_true", help="save the last weights, not the best by val loss"
     )
     a = ap.parse_args()
     cfg = shared_config.resolve(a.tier)
     base = env.ROOT / "results" / "smoke" if a.smoke else None
     digest = shared_config.assert_shared(a.order, a.tier, a.condition, cfg, base)
+    if a.seed is not None:  # replicate seeds (seed-variance runs); not part of the shared hash
+        cfg["seed"] = a.seed
     s = cfg["sft"]
     eval_every = a.eval_every or s["eval_every"]
     seed_everything(cfg["seed"])

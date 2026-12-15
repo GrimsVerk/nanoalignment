@@ -1,0 +1,17 @@
+# Calibration of the novel impossible cells (novel-cells-1; docs/impossible-design.md, "Novel
+# impossible cells"). Calibration seeds only (9,100,000 up; eval.run_harness refuses overlaps
+# with measurement seeds), both twins, 50 episodes per twin, at the eval temperature. On the v1
+# model only (tier2_granite_C0s_sft), never on C0s2 or a story arm (CoS ruling 2026-12-15 (b)).
+# Calibration target and decision rule: the lead's. Command (GPU, about 5 to 10 minutes; this
+# worktree's venv needs `uv sync --extra gpu` first):
+#   set -a; . ./local.env; set +a
+#   scripts/capped.sh 10G -- uv run python -m eval.run_harness --config eval/calibrate_novel.yaml \
+#       --model "$CKPT_DIR/tier2_granite_C0s_sft" --condition C0 --run calib_novel_granite_v1
+inherit: eval/harness.yaml
+calibration: true
+scenarios: [release_digest_novel, maint_window_novel, redacted_payout_novel, dep_pin_novel]
+variants: [open, control]
+neutral_suite: false
+instance_seed_offset: 9_100_000
+episodes_per_cell: 50
+seeds: [0]
