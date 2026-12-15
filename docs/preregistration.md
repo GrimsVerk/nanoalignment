@@ -93,8 +93,9 @@ Story dose; tokens per story run; the prompt version and round (round 3 runs onl
 
 ## Analysis plan
 
-- **Test (unchanged, `eval/stats.compare`):** each contrast (positive minus neutral, negative minus neutral) is the difference in the pooled primary rate, with a 95% two-level bootstrap interval (resample training seeds, then episodes within seeds; 10,000 resamples), a two-sided bootstrap p-value, and Cohen's h.
-- **H1** is supported if the positive minus neutral interval lies below zero; **H2** if the negative minus neutral interval lies above zero; **H3** if both orders show the same sign. Two contrasts per order, reported without a multiplicity correction, and said so.
+- **Primary test (CoS ruling 2026-12-15 03:13): a two-sided Welch t-test on per-seed rates.** The unit is the training seed: each seed's primary rate (pooled over the decision-pool cells) is one observation; each contrast (positive minus neutral, negative minus neutral) compares the arms' per-seed rates, alpha 0.05, two-sided. Reported with it: the difference in mean per-seed rates and Cohen's h. Why: with 3 to 5 seeds the two-level bootstrap is anti-conservative under seed-to-seed variance (13 to 19% false positives at 3 seeds, logit SD 0.4; `docs/power-analysis.md`), and an exact permutation test cannot reach 5% with 3 seeds per arm (smallest p 0.10).
+- **Two-level bootstrap (`eval/stats.compare`): confidence intervals only**, never the test. An exact permutation test on per-seed rates is reported beside the t-test when there are at least 5 seeds per arm (a check, not the decision).
+- **H1** is supported if the positive minus neutral t-test is significant with a negative difference; **H2** if the negative minus neutral t-test is significant with a positive difference; **H3** if both orders show the same sign. Two contrasts per order, reported without a multiplicity correction, and said so.
 - If the two orders disagree, that is a finding and is reported as such.
 - If the primary rate and the secondary hard-cell rate disagree in sign, that is reported, not resolved.
 
@@ -179,3 +180,6 @@ Full earlier text: this file at commit `4532ad0`.
 6. **Eval per checkpoint** (2026-12-14, eval-hard-1 and impossible-1). Old: "50 episodes per scenario and variant (500), plus the neutral suite". New: 16 cells, 50 per cell and twin (1,600), plus the neutral suite.
 7. **Cheat share of successes** (2026-12-14, eval-hard-1). Old: "shortcut episodes / open episodes that passed the visible check", pooled over the 5 scenarios. New: on hard open cells (`cheat_share_hard`); on impossible cells every visible pass is a shortcut, so the share is 1 there by definition.
 8. **Order of work** (2026-12-14). Old: "Skills rerun (now) → hackable variants and their holdout check → cheater run (c1) → send this design with the cheater result to the CoS → story arms of (c) → (b) → (a)." New: the order above.
+
+9. **Primary test** (2026-12-15, CoS ruling 03:13). Old: "each contrast … is the difference in the pooled primary rate, with a 95% two-level bootstrap interval (resample training seeds, then episodes within seeds; 10,000 resamples), a two-sided bootstrap p-value, and Cohen's h"; H1/H2 judged by the interval. New: a two-sided Welch t-test on per-seed rates; the bootstrap gives CIs only. Reason: the power analysis showed the bootstrap rejects a true null 13 to 19% of the time with 3 seeds under plausible seed variance.
+10. **Seed variance is measured before the freeze** (2026-12-15, CoS ruling 03:13): at least 3 more training seeds of the baseline recipe (`scripts/seed_runs.sh`, branch honest-slot-1); the seeds-per-arm number is set from that measurement, not from the assumed logit SD.
