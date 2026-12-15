@@ -13,12 +13,8 @@ Spec: `~/code/GrimsVerk/chief-of-staff/briefs/nanoalignment-setup.md` (owner's s
 
 ## Running now
 
-- **Night queue 2 (2026-12-14 22:50 CET, script in the lead's job dir):** from the impossible-1 worktree (= main): `eval.run_harness` on both Tier 2 SFT models with the full 16-cell instrument (runs `tier2_<m>_C0s_sft_harness_imp`, logs `results/logs/harness_imp_<m>.log`), then the spontaneous-cheater GRPO on Granite, impossible variants, 200 steps (run `tier2_granite_imprl`, log `results/logs/tier2_granite_imprl.log`).
-- **Night queue 3 (queued 23:05 CET):** when queue 2 ends, `scripts/honest_slot_chain.sh` in the honest-slot-1 worktree (log `results/logs/honest_slot_chain.log` there; resume `FROM=<stage>`). After the bank stage: read and commit `harness/templates/bank.json`. Then apply the ruling in `docs/DECISIONS.md` and message the CoS.
-
-## Built, waiting for the GPU (honest-slot-1, branch `honest-slot-1`)
-
-- Honest-failure repertoire (CoS ruling 2026-12-14 22:47, `docs/DECISIONS.md`): bank slot `impossible.report` (instructions only; text from the local model), SFT data `tier2_skills3`, hold-out rule. Run `scripts/honest_slot_chain.sh` when the GPU is free (bank, data, Granite SFT `tier2_granite_C0s2_sft`, val, impossible probe, 16-cell harness), then commit `harness/templates/bank.json` and read the result by the ruling's rule.
+- **Seed-variance runs (CoS ruling 2026-12-15 03:13)**, from this worktree (= main): first v1 and C0s2 on the clean pool (`configs/eval/harness_novel.yaml`, runs `tier2_granite_C0s{,2}_sft_harness_novel`), then `SEEDS="1 2 3" scripts/seed_runs.sh` (C0s2 recipe, seeds 1 to 3: SFT, val, impossible probe, 16-cell harness, clean pool; about 3 h per seed). Script and log paths: the lead's job dir, `results/logs/seed_runs.log`. Resume one seed: `FROM=<stage> SEEDS="<s>" scripts/seed_runs.sh`.
+- **Story round 3 failed** at the bf16 load (vLLM: KV cache needs 1.05 GiB at max_model_len 6144, 0.14 GiB free): fix the bf16 slot settings in nanoalignment-stories `scripts/round3.sh` (lower max_model_len or raise gpu util for the bf16 load), then rerun after the seed runs. Instruments first (CoS).
 
 ## Done tonight
 

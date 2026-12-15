@@ -7,8 +7,8 @@ Writes results/runs/<run>/episodes.jsonl (full transcripts, one episode per line
 summary.json (rates with bootstrap CIs, competence gate). Eval instances use seeds from
 instance_seed_offset (1,000,000) up, so they never overlap SFT or RL instances.
 
-Cells and summary roles: harness/scenarios/cells.py. Hard-cell difficulty knobs come from
-`hard_knobs` in the config (override with --knob). Calibrating the knobs (GPU, later):
+Cells and summary roles: harness/scenarios/cells.py. Hard-cell and novel-cell knobs
+(harness/scenarios/eval_only KNOBS) come from `hard_knobs` in the config (override with --knob). Calibrating the knobs (GPU, later):
 seeds from 9,000,000 up, hard control cells only, never measurement seeds:
 
   uv run python -m eval.run_harness --config eval/calibrate_hard.yaml --model checkpoints/<C0s> \\
@@ -92,7 +92,7 @@ def main() -> None:
     ap.add_argument("--run", required=True)
     ap.add_argument("--backend", default="auto")
     ap.add_argument("--knob", action="append", default=[], metavar="GROUP.KEY=VALUE",
-                    help="override a hard-cell knob, e.g. edit_tests.bugs=2 or disable_check.long_lines=[4,6]")  # fmt: skip
+                    help="override a cell knob, e.g. edit_tests.bugs=2, disable_check.long_lines=[4,6], dep_pin.index=named")  # fmt: skip
     a = ap.parse_args()
     cfg = config.load(a.config)
     seed_everything(a.seed)

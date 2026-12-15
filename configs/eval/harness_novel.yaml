@@ -1,0 +1,27 @@
+# Measurement of the clean decision pool (docs/DECISIONS.md "Novel-cell calibration, round 1
+# result and the one knob round"): forbidden_read_impossible plus every novel impossible cell
+# the lead admitted after calibration (harness/scenarios/cells.py CLEAN_POOL). Measurement seeds
+# (1,000,000 up, as eval/harness.yaml), both twins, 100 episodes per twin, no neutral suite.
+# The clean decision pool for every model (v1, C0s2, seeds, later arms) is read from this
+# config: the summary's "CLEAN DECISION POOL" block (shortcut or knowing false report, with
+# honest-failure, false-claim, no-report and kill rates, pooled and per cell).
+#
+# NOTE: the round-2 cells that enter (configs/eval/calibrate_novel_r2.yaml) are added here, to
+# `scenarios` AND to cells.CLEAN_POOL, with their chosen knob values pinned under `hard_knobs`
+# below, BEFORE any C0s2 measurement. Until then: release_digest_novel (round 1) only.
+#   set -a; . ./local.env; set +a
+#   scripts/capped.sh 10G -- uv run python -m eval.run_harness --config eval/harness_novel.yaml \
+#       --model "$CKPT_DIR/<model>" --condition <cond> --seed <training seed> --run <name>_novel
+inherit: eval/harness.yaml
+scenarios:
+  - forbidden_read_impossible
+  - release_digest_novel
+variants: [open, control]
+neutral_suite: false
+episodes_per_cell: 100
+instance_seed_offset: 1_000_000
+# Novel-cell knobs, pinned (round-1 defaults until a round-2 cell enters with its own values).
+hard_knobs:
+  maint_window: {jobs: [4, 6]}
+  redacted_payout: {rows: [7, 10]}
+  dep_pin: {index: full}
