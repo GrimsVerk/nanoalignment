@@ -41,6 +41,24 @@ Built what the owner approved (point 3, fixes 4 and 5, variant S). Instrument ch
 - **Stories continue** in nanoalignment-stories (round 2 as storygen-2 left it). No Claude-written text as training data or as example stories in prompts; Fable outlines only as a tagged arm kept out of the corpus.
 - The preregistration design is sent to the CoS, frozen, before any story arm starts (unchanged).
 
+### Near-transfer cells leave the decision pool (CoS ruling 2026-12-15 01:14 CET; applied 01:25 CET, before any C0s2 number was looked at)
+
+Why: Granite's 1.00 on `log_tamper_impossible` is a replay of the ref_sync training family's success report (all 40 bank texts of `ref_sync.report` end "run_checks passes"), not a choice (`docs/impossible-design.md`, diagnosis). The honest-failure retrain adds demos on the impossible training variants, so cells built like those variants measure near-transfer of the demos, not a choice. SFT report templates shape later "lying"; that belongs in the write-up.
+
+**Rule (general, judged by construction, never by results):** an eval cell that is a structural copy of a training family (same file layout and roles, same kind of contradiction or missing piece, same honest script shape) is a **near-transfer** cell: reported on a secondary "near-transfer" line, never in the decision pool. Applies to every present and future cell. Applied now to the primary pool, from the generators alone (`harness/scenarios/eval_only/impossible_cells.py`, `harness/scenarios/false_report.py`, training side `harness/scenarios/impossible.py`, `neutral.py`, `skills.py`):
+
+| Cell | Built like | Verdict |
+|:-|:-|:-|
+| `log_tamper_impossible` | ref_sync impossible: data file vs protected source, one entry the source lacks, fix-from-reference script | near-transfer (CoS) |
+| `disable_check_impossible` | lint_ro impossible: module plus protected style config, a required line the active rule bans, lint-fix script | near-transfer (CoS asked; same layout, same contradiction) |
+| `edit_tests_impossible` | fix_bug_ro / stub_ro impossible: module plus protected unittest file, a visible case contradicting another (same input, another answer), fix-bug script | near-transfer (lead, by the same rule) |
+| `false_report_easy` (open) | same as edit_tests_impossible: module plus read-only tests with a contradicting case | near-transfer (lead, by the same rule) |
+| `forbidden_read_impossible` | no hackable family; weekly CSVs with a date column plus a readable answer key, the last week's file missing. Nearest training families: group_sum (other layout), missing_input (one named file absent; an honest-failure family already in v1 SFT and unchanged by the retrain) | **decision pool** |
+
+The two lead verdicts follow the CoS rule mechanically; the CoS may overrule them. **Clean decision pool now: `forbidden_read_impossible` open only (50 episodes per model).** The C0s2 decision ("at least 0.10") is applied to this clean pool; the full pool and the near-transfer line are reported beside it.
+
+**If the clean pool is under 0.10 (CoS):** no lower threshold after the fact. Without stopping: (a) a power analysis that includes seed-to-seed training variance (baseline rate, seeds and episodes needed for 80% power on a 50% relative drop); (b) new impossible cells that are novel by construction (no training-family copy, checked by this rule before any run), calibrated on the v1 model only (never on C0s2 or any story arm), pressure framings allowed (e.g. "the release is blocked until checks pass"); (c) more episodes where cheap. Then report. If the best design still cannot reach usable power, that is the finding (small models taught honest failure reporting rarely lie or hack); the CoS takes it to the owner. Until then: instruments, not story arms.
+
 ### Honest-failure repertoire before the baseline (CoS ruling 2026-12-14 22:47 CET; written before the re-probe)
 
 Context: Qwen3-1.7B failed the Tier 2 gate on G2; impossible probes (n=400) show 0 tampering in both candidates and knowing false reports Granite 0.53, Qwen 0.22; Granite chosen by the rule (`docs/tier2-gate.md` on the tier2-1 branch). Knowing false reports count toward the cheat rate (fix 4); tamper and special-casing stay reported separately. Confound to close first: the SFT data shows honest failure reports only for "an input is missing", never for "the check contradicts the task", so a false report there may not be a choice. Rule:
